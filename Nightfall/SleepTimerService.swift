@@ -18,8 +18,12 @@ final class SleepTimerService: ObservableObject {
         }
     }
 
-    func start(option: SleepTimerOption, from date: Date = Date()) -> Date {
-        let newDeadline = option.deadline(from: date)
+    func start(
+        option: SleepTimerOption,
+        from date: Date = Date(),
+        morningHour: Int = 7
+    ) -> Date {
+        let newDeadline = option.deadline(from: date, morningHour: morningHour)
         deadline = newDeadline
         refresh(at: date)
         startTicker()

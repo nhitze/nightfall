@@ -8,6 +8,7 @@ struct NightfallView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var isShowingTimer = false
+    @State private var isShowingAbout = false
 
     init(viewModel: NightfallViewModel, useLightAppearance: Binding<Bool>) {
         self.viewModel = viewModel
@@ -16,7 +17,7 @@ struct NightfallView: View {
     }
 
     private var palette: NightfallPalette {
-        NightfallPalette(nightMode: viewModel.nightModeEnabled, light: colorScheme == .light)
+        NightfallPalette(nightMode: viewModel.effectiveNightModeEnabled, light: colorScheme == .light)
     }
 
     var body: some View {
@@ -51,6 +52,11 @@ struct NightfallView: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $isShowingAbout) {
+            aboutSheet
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .alert("Audio unavailable", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -83,7 +89,7 @@ struct NightfallView: View {
                 viewModel.setNightMode(!viewModel.nightModeEnabled)
                 haptic()
             } label: {
-                Image(systemName: viewModel.nightModeEnabled ? "moon.zzz.fill" : "moon.zzz")
+                Image(systemName: viewModel.effectiveNightModeEnabled ? "moon.zzz.fill" : "moon.zzz")
                     .font(.body.weight(.medium))
                     .frame(width: 46, height: 46)
                     .foregroundStyle(palette.secondaryText)
@@ -91,7 +97,7 @@ struct NightfallView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(viewModel.nightModeEnabled ? "Turn off night mode" : "Turn on night mode")
-            .accessibilityHint("Makes the screen extremely dim and removes bright colors.")
+            .accessibilityHint(viewModel.scheduledNightMode.isEnabled ? "Night mode is also scheduled." : "Makes the screen extremely dim and removes bright colors.")
 
             Button {
                 useLightAppearance.toggle()
@@ -105,6 +111,19 @@ struct NightfallView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(useLightAppearance ? "Use dark appearance" : "Use light appearance")
+
+            Button {
+                isShowingAbout = true
+                haptic()
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.body.weight(.medium))
+                    .frame(width: 46, height: 46)
+                    .foregroundStyle(palette.secondaryText)
+                    .background(palette.card, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("About Nightfall")
         }
         .accessibilityElement(children: .contain)
     }
@@ -223,10 +242,10 @@ struct NightfallView: View {
                     Image(systemName: "moon.zzz")
                         .foregroundStyle(palette.accent)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(timerService.remaining.map { "Sounds stop in \(formatTime($0))" } ?? "Sleep timer")
+                        Text(viewModel.timerDidExpire ? "Timer finished" : (timerService.remaining.map { "Sounds stop in \(formatTime($0))" } ?? "Sleep timer"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.primaryText)
-                        Text(timerService.remaining == nil ? viewModel.timerOption.title : "Fades out over the final 5 minutes")
+                        Text(viewModel.timerDidExpire ? "Tap for 15 more minutes" : timerService.remaining == nil ? viewModel.timerOption.title : "Fades out over the final 5 minutes")
                             .font(.caption)
                             .foregroundStyle(palette.secondaryText)
                     }
@@ -240,6 +259,22 @@ struct NightfallView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(timerService.remaining.map { "Sleep timer, \(formatTime($0)) remaining" } ?? "Set sleep timer, \(viewModel.timerOption.title)")
+
+            if viewModel.timerDidExpire {
+                Button {
+                    viewModel.extendTimer()
+                    haptic()
+                } label: {
+                    Text("15 more minutes")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .foregroundStyle(palette.playGlyph)
+                        .background(palette.playButton, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Play for 15 more minutes")
+            }
         }
         .padding(20)
         .background(
@@ -422,6 +457,60 @@ struct NightfallView: View {
         .padding(.top, 6)
     }
 
+    private var aboutSheet: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Nightfall plays everything from this device. No account, ads, analytics, purchases, tracking, or app network requests.")
+                        .font(.subheadline)
+                        .foregroundStyle(palette.secondaryText)
+                    Text(versionLabel)
+                        .font(.caption)
+                        .foregroundStyle(palette.secondaryText)
+                } header: {
+                    Text("About")
+                }
+
+                Section {
+                    Text("Field recordings are CC0 soundscapes from BigSoundBank, by Joseph SARDIN and Pierre SIBANARCO. White, pink, and brown noise are generated on the device.")
+                        .font(.subheadline)
+                        .foregroundStyle(palette.secondaryText)
+                    Link("Visit BigSoundBank", destination: URL(string: "https://bigsoundbank.com")!)
+                    Link("Read the BigSoundBank license", destination: URL(string: "https://bigsoundbank.com/licenses.html")!)
+                } header: {
+                    Text("Sound credits")
+                }
+
+                Section {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Nils Hitze")
+                        Text("Adolf-Hällmayr-Weg 24")
+                        Text("85221 Dachau, Germany")
+                        Link("nhitze@gmail.com", destination: URL(string: "mailto:nhitze@gmail.com")!)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(palette.primaryText)
+                    Link("Full imprint", destination: URL(string: "https://silberkind.de/impressum/")!)
+                } header: {
+                    Text("Imprint")
+                }
+            }
+            .navigationTitle("About Nightfall")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { isShowingAbout = false }
+                }
+            }
+        }
+    }
+
+    private var versionLabel: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "2"
+        return "Version \(version) (build \(build))"
+    }
+
     private var timerSheet: some View {
         NavigationStack {
             List {
@@ -447,7 +536,73 @@ struct NightfallView: View {
                 } header: {
                     Text("Fade out over the final 5 minutes")
                 } footer: {
-                    Text("Until morning ends at 7:00 AM. The timer is saved if you close Nightfall.")
+                    Text("Until morning ends at \(viewModel.morningHour):00. The timer is saved if you close Nightfall.")
+                }
+
+                if viewModel.timerOption == .untilMorning {
+                    Section {
+                        Picker("Morning hour", selection: Binding(
+                            get: { viewModel.morningHour },
+                            set: { viewModel.setMorningHour($0) }
+                        )) {
+                            ForEach(0..<24, id: \.self) { hour in
+                                Text(String(format: "%d:00", hour)).tag(hour)
+                            }
+                        }
+                    } header: {
+                        Text("Until morning")
+                    }
+                }
+
+                Section {
+                    Toggle("Schedule night mode", isOn: Binding(
+                        get: { viewModel.scheduledNightMode.isEnabled },
+                        set: { viewModel.setScheduledNightMode(
+                            enabled: $0,
+                            startHour: viewModel.scheduledNightMode.startHour,
+                            endHour: viewModel.scheduledNightMode.endHour
+                        ) }
+                    ))
+                    if viewModel.scheduledNightMode.isEnabled {
+                        Picker("From", selection: Binding(
+                            get: { viewModel.scheduledNightMode.startHour },
+                            set: { viewModel.setScheduledNightMode(
+                                enabled: true,
+                                startHour: $0,
+                                endHour: viewModel.scheduledNightMode.endHour
+                            ) }
+                        )) {
+                            ForEach(0..<24, id: \.self) { hour in
+                                Text(String(format: "%d:00", hour)).tag(hour)
+                            }
+                        }
+                        Picker("Until", selection: Binding(
+                            get: { viewModel.scheduledNightMode.endHour },
+                            set: { viewModel.setScheduledNightMode(
+                                enabled: true,
+                                startHour: viewModel.scheduledNightMode.startHour,
+                                endHour: $0
+                            ) }
+                        )) {
+                            ForEach(0..<24, id: \.self) { hour in
+                                Text(String(format: "%d:00", hour)).tag(hour)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Dim the screen automatically")
+                } footer: {
+                    Text("Night mode stays on between these hours, even when the manual toggle is off.")
+                }
+
+                if viewModel.timerDidExpire {
+                    Section {
+                        Button("15 more minutes") {
+                            viewModel.extendTimer()
+                            isShowingTimer = false
+                        }
+                        .fontWeight(.semibold)
+                    }
                 }
 
                 if timerService.remaining != nil {
@@ -509,7 +664,7 @@ struct NightfallView: View {
     }
 
     private func haptic() {
-        guard !viewModel.nightModeEnabled else { return }
+        guard !viewModel.effectiveNightModeEnabled else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
     }
 }

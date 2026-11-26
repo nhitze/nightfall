@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Nightfall · browser playback check</title>
+  <style>
+    :root {
+      --page: #080b0d;
+      --panel: #121a1d;
+      --panel-2: #192327;
+      --line: rgba(220, 239, 230, .10);
+      --text: #e7ede9;
+      --muted: #9baca6;
+      --accent: #a8c8bc;
+      --accent-ink: #0e1715;
+      --danger: #d99b91;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% -10%, rgba(91, 126, 111, .20), transparent 45%), var(--page);
+      color: var(--text);
+    }
+    body.light {
+      --page: #eef1ee;
+      --panel: #fff;
+      --panel-2: #e8ece9;
+      --line: rgba(20, 40, 32, .12);
+      --text: #16201d;
+      --muted: #62736c;
+      --accent: #4f6e62;
+      --accent-ink: #f6f8f6;
+      --danger: #9a4338;
+      color-scheme: light;
+    }
+    body.night {
+      --page: #020303;
+      --panel: #080a0a;
+      --panel-2: #0d1010;
+      --line: rgba(255, 255, 255, .04);
+      --text: #777c79;
+      --muted: #464b49;
+      --accent: #555b58;
+      --accent-ink: #050606;
+      --danger: #6d4b46;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; color: inherit; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 28px 18px 64px; }
+    header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 22px; }
+    h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+    h2 { margin: 0 0 12px; font-size: 17px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+    .spacer { flex: 1; }
+    .theme { display: flex; gap: 6px; }
+    .theme button, .small-btn {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+    }
+    .theme button.active { border-color: var(--accent); color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row + .row { margin-top: 12px; }
+    .row label { min-width: 96px; color: var(--muted); font-size: 12px; }
+    .row output { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    select, input[type="number"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .primary, .secondary, .danger {
+      border-radius: 12px;
+      padding: 11px 16px;
+      border: 1px solid transparent;
+      font-weight: 650;
+      font-size: 14px;
+      min-height: 44px;
+    }
+    .primary { background: var(--accent); color: var(--accent-ink); }
+    .secondary { background: var(--panel-2); border-color: var(--line); }
+    .danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+    .transport { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .mix-name { font-size: 21px; font-weight: 700; margin-top: 4px; }
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 9px;
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .preset-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 560px) { .preset-list { grid-template-columns: 1fr; } }
+    .preset-list button {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 62px;
+    }
+    .preset-list strong { display: block; font-size: 14px; }
+    .preset-list small { color: var(--muted); }
+    .sound-list { display: grid; gap: 8px; }
+    .sound {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+    .sound .glyph { font-size: 20px; color: var(--accent); text-align: center; }
+    .sound .name { font-size: 13px; font-weight: 620; }
+    .sound .meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .sound .volume { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; }
+    .sound .volume label { color: var(--muted); font-size: 11px; min-width: 44px; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      font-size: 18px;
+    }
+    .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .notice {
+      margin-top: 10px;
+      min-height: 18px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 32px;
+      font-weight: 750;
+      letter-spacing: -.02em;
+      margin: 6px 0 2px;
+    }
+    .timer-state { color: var(--muted); font-size: 12px; }
+    footer { color: var(--muted); font-size: 11px; line-height: 1.6; margin-top: 24px; }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <h1>Nightfall playback check</h1>
+        <p class="sub">Browser-only mixer using the exact production WAV loops. Nothing autoplays and nothing leaves this page.</p>
+      </div>
+      <div class="spacer"></div>
+      <div class="theme" aria-label="Appearance">
+        <button data-action="theme" data-theme="dark">Dark</button>
+        <button data-action="theme" data-theme="light">Light</button>
+        <button data-action="theme" data-theme="night">Night</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <section class="card">
+          <h2>Now playing</h2>
+          <div class="mix-name" id="mix-name">No mix selected</div>
+          <p class="sub"><span class="pill" id="sound-count">0 of 3 sounds</span> <span class="pill">3 s fade-in</span></p>
+          <div class="row">
+            <label for="master-range">Master</label>
+            <input id="master-range" data-action="master" type="range" min="0" max="1" step="0.01" value="0.65">
+            <output id="master-value">65%</output>
+          </div>
+          <div class="transport">
+            <button class="primary" data-action="play">Play mix</button>
+            <button class="secondary" data-action="pause">Pause</button>
+            <button class="secondary" data-action="stop">Stop</button>
+          </div>
+          <div class="notice" id="notice" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="card">
+          <h2>Starter presets</h2>
+          <div class="preset-list" id="presets"></div>
+        </section>
+
+        <section class="card">
+          <h2>In this mix</h2>
+          <div class="sound-list" id="selected"></div>
+        </section>
+      </div>
+
+      <div>
+        <section class="card">
+          <h2>Sound library</h2>
+          <p class="sub">Choose up to three sounds. Field recordings loop seamlessly; noise is generated locally.</p>
+          <div class="sound-list" id="library" style="margin-top:14px"></div>
+        </section>
+
+        <section class="card">
+          <h2>Sleep timer</h2>
+          <div class="row">
+            <label for="timer-option">Duration</label>
+            <select id="timer-option" data-action="timer-mode">
+              <option value="15">15 minutes</option>
+              <option value="30" selected>30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="90">90 minutes</option>
+              <option value="morning">Until morning</option>
+              <option value="demo">Demo: 10 seconds</option>
+            </select>
+          </div>
+          <div class="row" id="morning-row" hidden>
+            <label for="morning-hour">Morning</label>
+            <input id="morning-hour" data-action="morning-hour" type="number" min="0" max="23" value="7">
+            <span class="sub">:00</span>
+          </div>
+          <div class="timer-display" id="timer-remaining">Not running</div>
+          <div class="timer-state" id="timer-state">Fades out over the final 5 minutes. The demo timer fades over its final 5 seconds.</div>
+          <div class="transport">
+            <button class="primary" data-action="timer-start">Start timer</button>
+            <button class="secondary" data-action="timer-cancel">Cancel</button>
+            <button class="primary" data-action="extend" hidden>15 more minutes</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      <p><strong>Prototype, not the shipping app.</strong> It checks the same production loop files that both native apps bundle. Audio starts only after you press play or a preset.</p>
+      <p>Recordings: Joseph SARDIN and Pierre SIBANARCO / BigSoundBank, CC0. Sources and hashes are in <code>docs/audio-provenance.json</code>. White, pink, and brown noise are synthesized in this page.</p>
+    </footer>
+  </main>
+
+  <script>
+    const SOUNDS = [
+      { id: "white-noise", name: "White noise", type: "noise", glyph: "≋", volume: 0.65 },
+      { id: "pink-noise", name: "Pink noise", type: "noise", glyph: "∿", volume: 0.65 },
+      { id: "brown-noise", name: "Brown noise", type: "noise", glyph: "〰", volume: 0.65 },
+      { id: "rain", name: "Rain", type: "file", glyph: "☂", src: "audio-production/Rain.wav", volume: 0.65 },
+      { id: "ocean", name: "Ocean waves", type: "file", glyph: "≈", src: "audio-production/Ocean.wav", volume: 0.65 },
+      { id: "fan", name: "Fan", type: "file", glyph: "✺", src: "audio-production/Fan.wav", volume: 0.65 },
+      { id: "fireplace", name: "Fireplace", type: "file", glyph: "♨", src: "audio-production/Fireplace.wav", volume: 0.65 },
+      { id: "train", name: "Train", type: "file", glyph: "▰", src: "audio-production/Train.wav", volume: 0.65 },
+      { id: "wind", name: "Wind", type: "file", glyph: "≋", src: "audio-production/Wind.wav", volume: 0.65 },
+      { id: "forest", name: "Forest", type: "file", glyph: "♧", src: "audio-production/Forest.wav", volume: 0.65 },
+      { id: "birdsong", name: "Birdsong", type: "file", glyph: "✦", src: "audio-production/Birdsong.wav", volume: 0.65 },
+      { id: "forest-stream", name: "Forest stream", type: "file", glyph: "≋", src: "audio-production/ForestStream.wav", volume: 0.65 },
+      { id: "crickets", name: "Crickets", type: "file", glyph: "∿", src: "audio-production/Crickets.wav", volume: 0.65 },
+      { id: "night-forest", name: "Night forest", type: "file", glyph: "☾", src: "audio-production/NightForest.wav", volume: 0.65 },
+      { id: "roof-rain", name: "Roof rain", type: "file", glyph: "☂", src: "audio-production/RoofRain.wav", volume: 0.65 },
+      { id: "brook", name: "Brook", type: "file", glyph: "◡", src: "audio-production/Brook.wav", volume: 0.65 },
+      { id: "shore", name: "Shore waves", type: "file", glyph: "≈", src: "audio-production/Shore.wav", volume: 0.65 },
+      { id: "grass-wind", name: "Grass wind", type: "file", glyph: "⌁", src: "audio-production/GrassWind.wav", volume: 0.65 },
+      { id: "hearth", name: "Hearth", type: "file", glyph: "♨", src: "audio-production/Hearth.wav", volume: 0.65 },
+      { id: "watermill", name: "Watermill", type: "file", glyph: "☸", src: "audio-production/Watermill.wav", volume: 0.65 },
+      { id: "owls", name: "Owls", type: "file", glyph: "◉", src: "audio-production/Owls.wav", volume: 0.65 },
+      { id: "distant-storm", name: "Distant storm", type: "file", glyph: "⚡", src: "audio-production/DistantStorm.wav", volume: 0.65 },
+    ];
+
+    const PRESETS = [
+      { id: "rainy-night", name: "Rainy Night", detail: "Rain + brown noise", sounds: ["rain", "brown-noise"] },
+      { id: "quiet-room", name: "Quiet Room", detail: "Fan + white noise", sounds: ["fan", "white-noise"] },
+      { id: "campfire", name: "Campfire", detail: "Fireplace + wind", sounds: ["fireplace", "wind"] },
+      { id: "morning-brook", name: "Morning Brook", detail: "Forest stream + birdsong", sounds: ["forest-stream", "birdsong"] },
+      { id: "dawn-chorus", name: "Dawn Chorus", detail: "Birdsong + forest + pink noise", sounds: ["birdsong", "forest", "pink-noise"] },
+      { id: "creek-and-birds", name: "Creek and Birds", detail: "Brook + birdsong", sounds: ["brook", "birdsong"] },
+      { id: "roof-rain", name: "Roof Rain", detail: "Roof rain + brown noise", sounds: ["roof-rain", "brown-noise"] },
+      { id: "tent-storm", name: "Tent Storm", detail: "Distant storm + rain", sounds: ["distant-storm", "rain"] },
+      { id: "quiet-thunder", name: "Quiet Thunder", detail: "Distant storm + brown noise", sounds: ["distant-storm", "brown-noise"] },
+      { id: "dusk-shore", name: "Dusk Shore", detail: "Shore waves + pink noise", sounds: ["shore", "pink-noise"] },
+      { id: "waves-and-wind", name: "Waves and Wind", detail: "Shore waves + wind", sounds: ["shore", "wind"] },
+      { id: "cricket-field", name: "Cricket Field", detail: "Crickets + night forest", sounds: ["crickets", "night-forest"] },
+      { id: "meadow-breeze", name: "Meadow Breeze", detail: "Crickets + grass wind", sounds: ["crickets", "grass-wind"] },
+      { id: "owl-watch", name: "Owl Watch", detail: "Owls + night forest", sounds: ["owls", "night-forest"] },
+      { id: "after-rain", name: "After Rain", detail: "Night forest + roof rain", sounds: ["night-forest", "roof-rain"] },
+      { id: "fireside-rain", name: "Fireside Rain", detail: "Hearth + roof rain", sounds: ["hearth", "roof-rain"] },
+      { id: "fireside-window", name: "Fireside Window", detail: "Hearth + rain", sounds: ["hearth", "rain"] },
+      { id: "old-mill", name: "Old Mill", detail: "Watermill + brook", sounds: ["watermill", "brook"] },
+      { id: "mill-in-the-woods", name: "Mill in the Woods", detail: "Watermill + forest", sounds: ["watermill", "forest"] },
+      { id: "tall-grass", name: "Tall Grass", detail: "Grass wind + crickets + brown noise", sounds: ["grass-wind", "crickets", "brown-noise"] },
+      { id: "deep-rest", name: "Deep Rest", detail: "Brown noise + ocean + rain", sounds: ["brown-noise", "ocean", "rain"] },
+      { id: "sleepy-train", name: "Sleepy Train", detail: "Train + brown noise", sounds: ["train", "brown-noise"] },
+      { id: "windy-field", name: "Windy Field", detail: "Grass wind + wind + pink noise", sounds: ["grass-wind", "wind", "pink-noise"] },
+      { id: "forest-floor", name: "Forest Floor", detail: "Forest stream + forest + night forest", sounds: ["forest-stream", "forest", "night-forest"] },
+    ];
+
+    const state = {
+      selected: [],
+      volumes: Object.fromEntries(SOUNDS.map((sound) => [sound.id, sound.volume])),
+      master: 0.65,
+      playing: false,
+      mixName: "No mix selected",
+      theme: "dark",
+      timerMode: "30",
+      morningHour: 7,
+      deadline: null,
+      demo: false,
+      didExpire: false,
+      fadeUntil: 0,
+    };
+
+    const audio = { context: null, master: null, nodes: new Map() };
+    let timerHandle = null;
+
+    const soundById = (id) => SOUNDS.find((sound) => sound.id === id);
+    const percent = (value) => `${Math.round(value * 100)}%`;
+
+    function announce(message) {
+      const notice = document.getElementById("notice");
+      notice.textContent = message;
+    }
+
+    function makeNoiseBuffer(id) {
+      const context = audio.context;
+      const length = Math.floor(context.sampleRate * 4);
+      const buffer = context.createBuffer(1, length, context.sampleRate);
+      const data = buffer.getChannelData(0);
+      let brown = 0;
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+      for (let i = 0; i < length; i += 1) {
+        const white = Math.random() * 2 - 1;
+        if (id === "white-noise") {
+          data[i] = white * 0.3;
+        } else if (id === "pink-noise") {
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+          b6 = white * 0.115926;
+        } else {
+          brown = (brown + 0.02 * white) / 1.02;
+          data[i] = brown * 0.35;
+        }
+      }
+      return buffer;
+    }
+
+    function ensureAudio() {
+      if (audio.context) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audio.context = new AudioContextClass();
+      audio.master = audio.context.createGain();
+      audio.master.gain.value = state.master;
+      audio.master.connect(audio.context.destination);
+
+      SOUNDS.forEach((sound) => {
+        const gain = audio.context.createGain();
+        gain.gain.value = 0;
+        gain.connect(audio.master);
+        const node = { gain, element: null };
+
+        if (sound.type === "file") {
+          const element = new Audio(sound.src);
+          element.loop = true;
+          element.preload = "auto";
+          const source = audio.context.createMediaElementSource(element);
+          source.connect(gain);
+          node.element = element;
+        } else {
+          const source = audio.context.createBufferSource();
+          source.buffer = makeNoiseBuffer(sound.id);
+          source.loop = true;
+          source.connect(gain);
+          source.start();
+          node.source = source;
+        }
+        audio.nodes.set(sound.id, node);
+      });
+    }
+
+    function targetGain(sound) {
+      return state.playing && state.selected.includes(sound.id) ? state.volumes[sound.id] : 0;
+    }
+
+    function applyGains(fadeIn) {
+      if (!audio.context) return;
+      const now = audio.context.currentTime;
+      SOUNDS.forEach((sound) => {
+        const node = audio.nodes.get(sound.id);
+        const target = targetGain(sound);
+        node.gain.gain.cancelScheduledValues(now);
+        if (fadeIn && target > 0) {
+          node.gain.gain.setValueAtTime(0, now);
+          node.gain.gain.linearRampToValueAtTime(target, now + 3);
+        } else {
+          node.gain.gain.setTargetAtTime(target, now, 0.05);
+        }
+      });
+    }
+
+    function syncElements() {
+      SOUNDS.forEach((sound) => {
+        const element = audio.nodes.get(sound.id)?.element;
+        if (!element) return;
+        if (state.playing && state.selected.includes(sound.id)) {
+          element.play().catch(() => announce("A recording could not start. Check the browser's audio permission."));
+        } else {
+          element.pause();
+        }
+      });
+    }
+
+    function play(fadeIn = true) {
+      if (state.selected.length === 0) {
+        announce("Choose at least one sound first.");
+        return;
+      }
+      ensureAudio();
+      audio.context.resume();
+      state.playing = true;
+      state.didExpire = false;
+      state.fadeUntil = fadeIn ? Date.now() + 3000 : 0;
+      applyGains(fadeIn);
+      syncElements();
+      render();
+    }
+
+    function pause() {
+      state.playing = false;
+      applyGains(false);
+      syncElements();
+      render();
+    }
+
+    function stop() {
+      pause();
+      SOUNDS.forEach((sound) => {
+        const element = audio.nodes.get(sound.id)?.element;
+        if (element) element.currentTime = 0;
+      });
+      announce("Playback stopped.");
+    }
+
+    function selectSound(id) {
+      if (state.selected.includes(id)) return;
+      if (state.selected.length >= 3) {
+        announce("Nightfall mixes up to three sounds.");
+        return;
+      }
+      state.selected.push(id);
+      state.mixName = state.selected.length === 1 ? soundById(id).name : "Custom mix";
+      announce(`${soundById(id).name} added.`);
+      if (state.playing) play(false);
+      else render();
+    }
+
+    function removeSound(id) {
+      state.selected = state.selected.filter((item) => item !== id);
+      state.mixName = state.selected.length === 1 ? soundById(state.selected[0]).name : "Custom mix";
+      if (state.selected.length === 0) state.mixName = "No mix selected";
+      if (state.playing && state.selected.length === 0) pause();
+      else if (state.playing) play(false);
+      else render();
+    }
+
+    function applyPreset(id) {
+      const preset = PRESETS.find((item) => item.id === id);
+      if (!preset) return;
+      state.selected = [...preset.sounds];
+      state.mixName = preset.name;
+      announce(`${preset.name} loaded.`);
+      play(true);
+    }
+
+    function formatRemaining(ms) {
+      const total = Math.ceil(ms / 1000);
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      const seconds = total % 60;
+      return hours > 0
+        ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+        : `${minutes}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function durationForSelection() {
+      if (state.timerMode === "demo") return 10_000;
+      if (state.timerMode === "morning") {
+        const now = new Date();
+        const morning = new Date(now);
+        const hour = Math.min(23, Math.max(0, state.morningHour));
+        morning.setHours(hour, 0, 0, 0);
+        if (morning <= now) morning.setDate(morning.getDate() + 1);
+        return morning - now;
+      }
+      return Number(state.timerMode) * 60_000;
+    }
+
+    function startTimer() {
+      clearInterval(timerHandle);
+      state.demo = state.timerMode === "demo";
+      state.deadline = Date.now() + durationForSelection();
+      state.didExpire = false;
+      timerHandle = setInterval(tickTimer, 200);
+      tickTimer();
+    }
+
+    function cancelTimer() {
+      clearInterval(timerHandle);
+      timerHandle = null;
+      state.deadline = null;
+      state.didExpire = false;
+      renderTimer();
+    }
+
+    function tickTimer() {
+      if (!state.deadline) return;
+      const remaining = Math.max(0, state.deadline - Date.now());
+      const fadeWindow = state.demo ? 5_000 : 300_000;
+      const label = document.getElementById("timer-remaining");
+      label.textContent = formatRemaining(remaining);
+
+      if (state.playing && audio.context && Date.now() >= state.fadeUntil) {
+        const factor = remaining < fadeWindow ? remaining / fadeWindow : 1;
+        const now = audio.context.currentTime;
+        SOUNDS.forEach((sound) => {
+          const node = audio.nodes.get(sound.id);
+          node.gain.gain.cancelScheduledValues(now);
+          node.gain.gain.setTargetAtTime(targetGain(sound) * factor, now, 0.04);
+        });
+      }
+
+      if (remaining <= 0) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        state.deadline = null;
+        state.playing = false;
+        state.didExpire = true;
+        applyGains(false);
+        syncElements();
+        render();
+        announce("Timer finished. Tap 15 more minutes to keep listening.");
+      }
+    }
+
+    function extendTimer() {
+      clearInterval(timerHandle);
+      state.demo = false;
+      state.deadline = Date.now() + 15 * 60_000;
+      state.didExpire = false;
+      timerHandle = setInterval(tickTimer, 200);
+      play(true);
+      tickTimer();
+    }
+
+    function soundRow(sound, selected) {
+      const inMix = state.selected.includes(sound.id);
+      const full = state.selected.length >= 3 && !inMix;
+      const source = sound.type === "file" ? "bundled WAV loop" : "generated locally";
+      return `
+        <div class="sound">
+          <div class="glyph" aria-hidden="true">${sound.glyph}</div>
+          <div>
+            <div class="name">${sound.name}</div>
+            <div class="meta">${source}</div>
+          </div>
+          <button class="icon-btn"
+            data-action="${inMix ? "remove" : "add"}" data-id="${sound.id}"
+            aria-label="${inMix ? "Remove" : "Add"} ${sound.name}" ${full ? "disabled" : ""}>
+            ${inMix ? "−" : "+"}
+          </button>
+          ${selected ? `
+            <div class="volume">
+              <label for="volume-${sound.id}">Volume</label>
+              <input id="volume-${sound.id}" data-action="volume" data-id="${sound.id}"
+                type="range" min="0" max="1" step="0.01" value="${state.volumes[sound.id]}">
+              <output id="volume-value-${sound.id}">${percent(state.volumes[sound.id])}</output>
+            </div>` : ""}
+        </div>`;
+    }
+
+    function renderTransport() {
+      document.getElementById("mix-name").textContent = state.mixName;
+      document.getElementById("sound-count").textContent = `${state.selected.length} of 3 sounds`;
+      document.getElementById("master-range").value = state.master;
+      document.getElementById("master-value").textContent = percent(state.master);
+    }
+
+    function renderPresets() {
+      document.getElementById("presets").innerHTML = PRESETS.map((preset) => `
+        <button data-action="preset" data-id="${preset.id}">
+          <strong>${preset.name}</strong>
+          <small>${preset.detail} · load &amp; play</small>
+        </button>`).join("");
+    }
+
+    function renderSounds() {
+      document.getElementById("selected").innerHTML = state.selected.length
+        ? state.selected.map((id) => soundRow(soundById(id), true)).join("")
+        : '<p class="sub">No sounds selected. Add one from the library.</p>';
+      document.getElementById("library").innerHTML = SOUNDS.map((sound) => soundRow(sound, false)).join("");
+    }
+
+    function renderTimer() {
+      const option = document.getElementById("timer-option");
+      option.value = state.timerMode;
+      document.getElementById("morning-row").hidden = state.timerMode !== "morning";
+      document.getElementById("morning-hour").value = state.morningHour;
+      document.getElementById("extend").hidden = !state.didExpire;
+      if (!state.deadline) {
+        document.getElementById("timer-remaining").textContent = state.didExpire ? "Finished" : "Not running";
+      }
+    }
+
+    function renderTheme() {
+      document.body.classList.remove("dark", "light", "night");
+      document.body.classList.add(state.theme);
+      document.querySelectorAll("[data-action='theme']").forEach((button) => {
+        button.classList.toggle("active", button.dataset.theme === state.theme);
+      });
+    }
+
+    function render() {
+      renderTransport();
+      renderPresets();
+      renderSounds();
+      renderTimer();
+      renderTheme();
+    }
+
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-action]");
+      if (!button || button.tagName !== "BUTTON") return;
+      const action = button.dataset.action;
+      if (action === "play") play(true);
+      if (action === "pause") pause();
+      if (action === "stop") stop();
+      if (action === "add") selectSound(button.dataset.id);
+      if (action === "remove") removeSound(button.dataset.id);
+      if (action === "preset") applyPreset(button.dataset.id);
+      if (action === "theme") {
+        state.theme = button.dataset.theme;
+        renderTheme();
+      }
+      if (action === "timer-start") startTimer();
+      if (action === "timer-cancel") cancelTimer();
+      if (action === "extend") extendTimer();
+    });
+
+    document.addEventListener("input", (event) => {
+      const input = event.target;
+      const action = input.dataset.action;
+      if (action === "master") {
+        state.master = Number(input.value);
+        document.getElementById("master-value").textContent = percent(state.master);
+        if (audio.master) audio.master.gain.setTargetAtTime(state.master, audio.context.currentTime, 0.02);
+      }
+      if (action === "volume") {
+        const id = input.dataset.id;
+        state.volumes[id] = Number(input.value);
+        document.getElementById(`volume-value-${id}`).textContent = percent(state.volumes[id]);
+        if (audio.context && state.playing) {
+          const sound = soundById(id);
+          const node = audio.nodes.get(id);
+          node.gain.gain.cancelScheduledValues(audio.context.currentTime);
+          node.gain.gain.setTargetAtTime(targetGain(sound), audio.context.currentTime, 0.02);
+        }
+      }
+    });
+
+    document.addEventListener("change", (event) => {
+      const input = event.target;
+      if (input.dataset.action === "timer-mode") {
+        state.timerMode = input.value;
+        renderTimer();
+      }
+      if (input.dataset.action === "morning-hour") {
+        state.morningHour = Number(input.value);
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

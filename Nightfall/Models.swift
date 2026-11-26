@@ -11,6 +11,18 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
     case train
     case wind
     case forest
+    case birdsong
+    case forestStream
+    case crickets
+    case nightForest
+    case roofRain
+    case brook
+    case shore
+    case grassWind
+    case hearth
+    case watermill
+    case owls
+    case distantStorm
 
     var id: String { rawValue }
 
@@ -26,6 +38,18 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
         case .train: "Train"
         case .wind: "Wind"
         case .forest: "Forest"
+        case .birdsong: "Birdsong"
+        case .forestStream: "Forest stream"
+        case .crickets: "Crickets"
+        case .nightForest: "Night forest"
+        case .roofRain: "Roof rain"
+        case .brook: "Brook"
+        case .shore: "Shore waves"
+        case .grassWind: "Grass wind"
+        case .hearth: "Hearth"
+        case .watermill: "Watermill"
+        case .owls: "Owls"
+        case .distantStorm: "Distant storm"
         }
     }
 
@@ -41,6 +65,18 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
         case .train: "tram.fill"
         case .wind: "wind"
         case .forest: "tree.fill"
+        case .birdsong: "bird.fill"
+        case .forestStream: "water.waves"
+        case .crickets: "waveform.path.ecg"
+        case .nightForest: "moon.stars.fill"
+        case .roofRain: "cloud.rain.fill"
+        case .brook: "drop.fill"
+        case .shore: "water.waves"
+        case .grassWind: "wind"
+        case .hearth: "flame.fill"
+        case .watermill: "gearshape.fill"
+        case .owls: "eye.fill"
+        case .distantStorm: "cloud.bolt.fill"
         }
     }
 
@@ -55,12 +91,27 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
         case .train: "Train.wav"
         case .wind: "Wind.wav"
         case .forest: "Forest.wav"
+        case .birdsong: "Birdsong.wav"
+        case .forestStream: "ForestStream.wav"
+        case .crickets: "Crickets.wav"
+        case .nightForest: "NightForest.wav"
+        case .roofRain: "RoofRain.wav"
+        case .brook: "Brook.wav"
+        case .shore: "Shore.wav"
+        case .grassWind: "GrassWind.wav"
+        case .hearth: "Hearth.wav"
+        case .watermill: "Watermill.wav"
+        case .owls: "Owls.wav"
+        case .distantStorm: "DistantStorm.wav"
         }
     }
 
     static let all: [SoundKind] = [
         .whiteNoise, .pinkNoise, .brownNoise, .rain, .ocean,
-        .fan, .fireplace, .train, .wind, .forest
+        .fan, .fireplace, .train, .wind, .forest,
+        .birdsong, .forestStream, .crickets, .nightForest,
+        .roofRain, .brook, .shore, .grassWind, .hearth,
+        .watermill, .owls, .distantStorm
     ]
 }
 
@@ -93,24 +144,159 @@ struct SoundMix: Codable, Equatable, Identifiable {
         SoundMix(name: sound.name, components: [MixComponent(sound: sound)])
     }
 
+    private static func preset(
+        _ suffix: String,
+        name: String,
+        components: [MixComponent]
+    ) -> SoundMix {
+        SoundMix(
+            id: UUID(uuidString: "00000000-0000-4000-8000-\(suffix)")!,
+            name: name,
+            components: components,
+            isStarterPreset: true
+        )
+    }
+
     static let starterPresets: [SoundMix] = [
-        SoundMix(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!,
+        preset(
+            "000000000001",
             name: "Rainy Night",
-            components: [MixComponent(sound: .rain), MixComponent(sound: .brownNoise, volume: 0.4)],
-            isStarterPreset: true
+            components: [MixComponent(sound: .rain), MixComponent(sound: .brownNoise, volume: 0.4)]
         ),
-        SoundMix(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000002")!,
+        preset(
+            "000000000002",
             name: "Quiet Room",
-            components: [MixComponent(sound: .fan), MixComponent(sound: .whiteNoise, volume: 0.35)],
-            isStarterPreset: true
+            components: [MixComponent(sound: .fan), MixComponent(sound: .whiteNoise, volume: 0.35)]
         ),
-        SoundMix(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000003")!,
+        preset(
+            "000000000003",
             name: "Campfire",
-            components: [MixComponent(sound: .fireplace), MixComponent(sound: .wind, volume: 0.35)],
-            isStarterPreset: true
+            components: [MixComponent(sound: .fireplace), MixComponent(sound: .wind, volume: 0.35)]
+        ),
+        preset(
+            "000000000004",
+            name: "Morning Brook",
+            components: [MixComponent(sound: .forestStream), MixComponent(sound: .birdsong, volume: 0.5)]
+        ),
+        preset(
+            "000000000005",
+            name: "Dawn Chorus",
+            components: [
+                MixComponent(sound: .birdsong),
+                MixComponent(sound: .forest, volume: 0.45),
+                MixComponent(sound: .pinkNoise, volume: 0.25)
+            ]
+        ),
+        preset(
+            "000000000006",
+            name: "Creek and Birds",
+            components: [MixComponent(sound: .brook), MixComponent(sound: .birdsong, volume: 0.45)]
+        ),
+        preset(
+            "000000000007",
+            name: "Roof Rain",
+            components: [MixComponent(sound: .roofRain), MixComponent(sound: .brownNoise, volume: 0.35)]
+        ),
+        preset(
+            "000000000008",
+            name: "Tent Storm",
+            components: [MixComponent(sound: .distantStorm), MixComponent(sound: .rain, volume: 0.45)]
+        ),
+        preset(
+            "000000000009",
+            name: "Quiet Thunder",
+            components: [MixComponent(sound: .distantStorm, volume: 0.7), MixComponent(sound: .brownNoise, volume: 0.4)]
+        ),
+        preset(
+            "00000000000A",
+            name: "Dusk Shore",
+            components: [MixComponent(sound: .shore), MixComponent(sound: .pinkNoise, volume: 0.3)]
+        ),
+        preset(
+            "00000000000B",
+            name: "Waves and Wind",
+            components: [MixComponent(sound: .shore), MixComponent(sound: .wind, volume: 0.35)]
+        ),
+        preset(
+            "00000000000C",
+            name: "Cricket Field",
+            components: [MixComponent(sound: .crickets), MixComponent(sound: .nightForest, volume: 0.5)]
+        ),
+        preset(
+            "00000000000D",
+            name: "Meadow Breeze",
+            components: [MixComponent(sound: .crickets), MixComponent(sound: .grassWind, volume: 0.5)]
+        ),
+        preset(
+            "00000000000E",
+            name: "Owl Watch",
+            components: [MixComponent(sound: .owls), MixComponent(sound: .nightForest, volume: 0.55)]
+        ),
+        preset(
+            "00000000000F",
+            name: "After Rain",
+            components: [MixComponent(sound: .nightForest), MixComponent(sound: .roofRain, volume: 0.45)]
+        ),
+        preset(
+            "000000000010",
+            name: "Fireside Rain",
+            components: [MixComponent(sound: .hearth), MixComponent(sound: .roofRain, volume: 0.5)]
+        ),
+        preset(
+            "000000000011",
+            name: "Fireside Window",
+            components: [MixComponent(sound: .hearth), MixComponent(sound: .rain, volume: 0.5)]
+        ),
+        preset(
+            "000000000012",
+            name: "Old Mill",
+            components: [MixComponent(sound: .watermill), MixComponent(sound: .brook, volume: 0.5)]
+        ),
+        preset(
+            "000000000013",
+            name: "Mill in the Woods",
+            components: [MixComponent(sound: .watermill), MixComponent(sound: .forest, volume: 0.45)]
+        ),
+        preset(
+            "000000000014",
+            name: "Tall Grass",
+            components: [
+                MixComponent(sound: .grassWind),
+                MixComponent(sound: .crickets, volume: 0.45),
+                MixComponent(sound: .brownNoise, volume: 0.3)
+            ]
+        ),
+        preset(
+            "000000000015",
+            name: "Deep Rest",
+            components: [
+                MixComponent(sound: .brownNoise, volume: 0.5),
+                MixComponent(sound: .ocean, volume: 0.45),
+                MixComponent(sound: .rain, volume: 0.3)
+            ]
+        ),
+        preset(
+            "000000000016",
+            name: "Sleepy Train",
+            components: [MixComponent(sound: .train), MixComponent(sound: .brownNoise, volume: 0.4)]
+        ),
+        preset(
+            "000000000017",
+            name: "Windy Field",
+            components: [
+                MixComponent(sound: .grassWind),
+                MixComponent(sound: .wind, volume: 0.4),
+                MixComponent(sound: .pinkNoise, volume: 0.25)
+            ]
+        ),
+        preset(
+            "000000000018",
+            name: "Forest Floor",
+            components: [
+                MixComponent(sound: .forestStream),
+                MixComponent(sound: .forest, volume: 0.5),
+                MixComponent(sound: .nightForest, volume: 0.35)
+            ]
         )
     ]
 
@@ -140,6 +326,66 @@ enum MixFactory {
     }
 }
 
+enum MixLibrary {
+    static let rainyNightID = "rainy-night"
+    static let quietRoomID = "quiet-room"
+    static let campfireID = "campfire"
+
+    static func findById(
+        _ id: String,
+        in preferences: NightfallPreferences = .initial
+    ) -> SoundMix? {
+        guard !id.isEmpty else { return nil }
+        let candidates = preferences.favoriteMixes
+            + preferences.recentMixes
+            + [preferences.activeMix]
+            + SoundMix.starterPresets
+        return candidates.first { $0.id.uuidString == id || alias(for: $0) == id }
+    }
+
+    private static let shortcutAliases: [String: String] = [
+        "00000000-0000-4000-8000-000000000001": rainyNightID,
+        "00000000-0000-4000-8000-000000000002": quietRoomID,
+        "00000000-0000-4000-8000-000000000003": campfireID,
+        "Rainy Night": rainyNightID,
+        "Quiet Room": quietRoomID,
+        "Campfire": campfireID
+    ]
+
+    private static func alias(for mix: SoundMix) -> String? {
+        if let alias = shortcutAliases[mix.id.uuidString] ?? shortcutAliases[mix.name] {
+            return alias
+        }
+        guard mix.isStarterPreset else { return nil }
+        let slug = mix.name
+            .lowercased()
+            .replacingOccurrences(of: "&", with: "and")
+            .replacingOccurrences(of: " ", with: "-")
+        let allowed = slug.filter { $0.isLetter || $0.isNumber || $0 == "-" }
+        return allowed.isEmpty ? nil : allowed
+    }
+}
+
+enum QuickLaunch {
+    static let scheme = "nightfall"
+    static let mixQueryItem = "mix"
+
+    static func mixID(from url: URL) -> String? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme?.lowercased() == scheme else { return nil }
+
+        if let queryValue = components.queryItems?
+            .first(where: { $0.name == mixQueryItem })?
+            .value {
+            let queryID = queryValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !queryID.isEmpty { return queryID }
+        }
+
+        let pathID = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return pathID.isEmpty ? nil : pathID
+    }
+}
+
 enum SleepTimerOption: String, Codable, CaseIterable, Identifiable {
     case fifteenMinutes
     case thirtyMinutes
@@ -161,14 +407,22 @@ enum SleepTimerOption: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    func deadline(from date: Date, calendar: Calendar = .current) -> Date {
+    func deadline(
+        from date: Date,
+        calendar: Calendar = .current,
+        morningHour: Int = 7
+    ) -> Date {
         if self == .untilMorning {
-            let tomorrowAtSeven = calendar.nextDate(
-                after: date,
-                matching: DateComponents(hour: 7),
-                matchingPolicy: .nextTime
-            ) ?? date.addingTimeInterval(8 * 60 * 60)
-            return tomorrowAtSeven > date ? tomorrowAtSeven : tomorrowAtSeven.addingTimeInterval(24 * 60 * 60)
+            let hour = min(max(morningHour, 0), 23)
+            var components = calendar.dateComponents([.year, .month, .day], from: date)
+            components.hour = hour
+            components.minute = 0
+            components.second = 0
+            var nextMorning = calendar.date(from: components) ?? date.addingTimeInterval(8 * 60 * 60)
+            if nextMorning <= date {
+                nextMorning = calendar.date(byAdding: .day, value: 1, to: nextMorning) ?? nextMorning.addingTimeInterval(24 * 60 * 60)
+            }
+            return nextMorning
         }
 
         return date.addingTimeInterval(TimeInterval(minutes * 60))
@@ -202,6 +456,31 @@ struct TimerSnapshot: Equatable {
     }
 }
 
+struct FadeInSchedule: Equatable {
+    var duration: TimeInterval = 3
+
+    func multiplier(elapsed: TimeInterval) -> Float {
+        guard duration > 0 else { return 1 }
+        return Float(min(max(elapsed / duration, 0), 1))
+    }
+}
+
+struct NightModeSchedule: Codable, Equatable {
+    var isEnabled: Bool
+    var startHour: Int
+    var endHour: Int
+
+    func isActive(at date: Date, calendar: Calendar = .current) -> Bool {
+        guard isEnabled else { return false }
+        let hour = calendar.component(.hour, from: date)
+        if startHour == endHour { return false }
+        if startHour < endHour {
+            return hour >= startHour && hour < endHour
+        }
+        return hour >= startHour || hour < endHour
+    }
+}
+
 struct NightfallPreferences: Codable, Equatable {
     var activeMix: SoundMix
     var masterVolume: Float
@@ -213,6 +492,14 @@ struct NightfallPreferences: Codable, Equatable {
     var timerDeadline: Date?
     var hasSeenOnboarding: Bool
     var nightModeEnabled: Bool
+    var morningHour: Int
+    var scheduledNightMode: NightModeSchedule
+
+    enum CodingKeys: String, CodingKey {
+        case activeMix, masterVolume, soundVolumes, favoriteSoundIDs, favoriteMixes
+        case recentMixes, timerOption, timerDeadline, hasSeenOnboarding, nightModeEnabled
+        case morningHour, scheduledNightMode
+    }
 
     static let initial = NightfallPreferences(
         activeMix: SoundMix.single(.rain),
@@ -224,8 +511,30 @@ struct NightfallPreferences: Codable, Equatable {
         timerOption: .thirtyMinutes,
         timerDeadline: nil,
         hasSeenOnboarding: false,
-        nightModeEnabled: false
+        nightModeEnabled: false,
+        morningHour: 7,
+        scheduledNightMode: NightModeSchedule(isEnabled: false, startHour: 21, endHour: 7)
     )
+}
+
+extension NightfallPreferences {
+    /// Keeps 1.0 preferences readable after the sleep-friendly settings were added.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        activeMix = try container.decode(SoundMix.self, forKey: .activeMix)
+        masterVolume = try container.decode(Float.self, forKey: .masterVolume)
+        soundVolumes = try container.decode([String: Float].self, forKey: .soundVolumes)
+        favoriteSoundIDs = try container.decode(Set<String>.self, forKey: .favoriteSoundIDs)
+        favoriteMixes = try container.decode([SoundMix].self, forKey: .favoriteMixes)
+        recentMixes = try container.decode([SoundMix].self, forKey: .recentMixes)
+        timerOption = try container.decode(SleepTimerOption.self, forKey: .timerOption)
+        timerDeadline = try container.decodeIfPresent(Date.self, forKey: .timerDeadline)
+        hasSeenOnboarding = try container.decodeIfPresent(Bool.self, forKey: .hasSeenOnboarding) ?? false
+        nightModeEnabled = try container.decodeIfPresent(Bool.self, forKey: .nightModeEnabled) ?? false
+        morningHour = try container.decodeIfPresent(Int.self, forKey: .morningHour) ?? 7
+        scheduledNightMode = try container.decodeIfPresent(NightModeSchedule.self, forKey: .scheduledNightMode)
+            ?? NightModeSchedule(isEnabled: false, startHour: 21, endHour: 7)
+    }
 }
 
 enum AudioVolume {

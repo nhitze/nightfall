@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_play"
+        android:shortcutId="rainy_night"
+        android:shortcutLongLabel="@string/shortcut_rainy_night_long"
+        android:shortcutShortLabel="@string/shortcut_rainy_night_short">
+        <intent
+            android:action="app.nightfall.action.PLAY_MIX"
+            android:targetClass="app.nightfall.MainActivity"
+            android:targetPackage="app.nightfall">
+            <extra
+                android:name="app.nightfall.extra.MIX_ID"
+                android:value="rainy-night" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_play"
+        android:shortcutId="quiet_room"
+        android:shortcutLongLabel="@string/shortcut_quiet_room_long"
+        android:shortcutShortLabel="@string/shortcut_quiet_room_short">
+        <intent
+            android:action="app.nightfall.action.PLAY_MIX"
+            android:targetClass="app.nightfall.MainActivity"
+            android:targetPackage="app.nightfall">
+            <extra
+                android:name="app.nightfall.extra.MIX_ID"
+                android:value="quiet-room" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_play"
+        android:shortcutId="campfire"
+        android:shortcutLongLabel="@string/shortcut_campfire_long"
+        android:shortcutShortLabel="@string/shortcut_campfire_short">
+        <intent
+            android:action="app.nightfall.action.PLAY_MIX"
+            android:targetClass="app.nightfall.MainActivity"
+            android:targetPackage="app.nightfall">
+            <extra
+                android:name="app.nightfall.extra.MIX_ID"
+                android:value="campfire" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -5,11 +5,15 @@ import Foundation
 final class NightfallViewModel: ObservableObject {
     @Published private(set) var preferences: NightfallPreferences
     @Published private(set) var isPlaying = false
+    @Published private(set) var timerDidExpire = false
+    @Published private(set) var effectiveNightModeEnabled = false
     @Published var errorMessage: String?
 
     let audioService: AudioPlayerService
     private let persistence: PreferencesPersisting
     private var cancellables = Set<AnyCancellable>()
+    private var fadeInTimer: Timer?
+    private var nightModeTimer: Timer?
 
     lazy var timerService = SleepTimerService(deadline: preferences.timerDeadline) { [weak self] snapshot, expired in
         guard let self else { return }
@@ -17,6 +21,7 @@ final class NightfallViewModel: ObservableObject {
             self.audioService.stop()
             self.audioService.setFadeMultiplier(1)
             self.preferences.timerDeadline = nil
+            self.timerDidExpire = true
             self.persist()
         } else if let remaining = snapshot.remaining(at: Date()) {
             self.audioService.setFadeMultiplier(snapshot.fadeMultiplier(at: Date()))
@@ -41,6 +46,10 @@ final class NightfallViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] value in self?.isPlaying = value }
             .store(in: &cancellables)
+        refreshNightMode()
+        nightModeTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshNightMode() }
+        }
     }
 
     var activeMix: SoundMix { preferences.activeMix }
@@ -48,16 +57,14 @@ final class NightfallViewModel: ObservableObject {
     var timerOption: SleepTimerOption { preferences.timerOption }
     var hasSeenOnboarding: Bool { preferences.hasSeenOnboarding }
     var nightModeEnabled: Bool { preferences.nightModeEnabled }
+    var morningHour: Int { preferences.morningHour }
+    var scheduledNightMode: NightModeSchedule { preferences.scheduledNightMode }
 
     func togglePlayback() {
         if isPlaying {
             audioService.pauseAll()
         } else {
-            do {
-                try audioService.play(activeMix)
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+            startPlaybackWithFadeIn()
         }
     }
 
@@ -70,13 +77,24 @@ final class NightfallViewModel: ObservableObject {
         preferences.activeMix = applyingSavedVolumes(to: mix)
         remember(preferences.activeMix)
         if isPlaying {
-            do {
-                try audioService.play(preferences.activeMix)
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+            startPlaybackWithFadeIn()
         }
         persist()
+    }
+
+    @discardableResult
+    func playMix(id: String) -> Bool {
+        guard let mix = MixLibrary.findById(id, in: preferences) else { return false }
+        playMix(mix)
+        return true
+    }
+
+    func playMix(_ mix: SoundMix) {
+        preferences.activeMix = applyingSavedVolumes(to: mix)
+        remember(preferences.activeMix)
+        timerDidExpire = false
+        persist()
+        startPlaybackWithFadeIn()
     }
 
     func addToMix(_ sound: SoundKind) {
@@ -137,15 +155,47 @@ final class NightfallViewModel: ObservableObject {
     }
 
     func startTimer() {
-        let deadline = timerService.start(option: preferences.timerOption)
+        let deadline = timerService.start(
+            option: preferences.timerOption,
+            morningHour: preferences.morningHour
+        )
         preferences.timerDeadline = deadline
+        timerDidExpire = false
         persist()
     }
 
     func cancelTimer() {
         timerService.cancel()
         preferences.timerDeadline = nil
+        timerDidExpire = false
         audioService.setFadeMultiplier(1)
+        persist()
+    }
+
+    func extendTimer() {
+        let deadline = timerService.start(option: .fifteenMinutes)
+        preferences.timerDeadline = deadline
+        timerDidExpire = false
+        persist()
+        startPlaybackWithFadeIn()
+    }
+
+    func setMorningHour(_ hour: Int) {
+        preferences.morningHour = min(max(hour, 0), 23)
+        persist()
+    }
+
+    func setScheduledNightMode(
+        enabled: Bool,
+        startHour: Int,
+        endHour: Int
+    ) {
+        preferences.scheduledNightMode = NightModeSchedule(
+            isEnabled: enabled,
+            startHour: min(max(startHour, 0), 23),
+            endHour: min(max(endHour, 0), 23)
+        )
+        refreshNightMode()
         persist()
     }
 
@@ -181,6 +231,7 @@ final class NightfallViewModel: ObservableObject {
 
     func setNightMode(_ enabled: Bool) {
         preferences.nightModeEnabled = enabled
+        refreshNightMode()
         persist()
     }
 
@@ -230,6 +281,44 @@ final class NightfallViewModel: ObservableObject {
             lhs.name == rhs.name &&
             lhs.components.map(\.sound) == rhs.components.map(\.sound)
         )
+    }
+
+    private func startPlaybackWithFadeIn() {
+        audioService.setFadeMultiplier(0)
+        do {
+            try audioService.play(activeMix)
+            startFadeIn()
+        } catch {
+            audioService.setFadeMultiplier(1)
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func startFadeIn() {
+        fadeInTimer?.invalidate()
+        let schedule = FadeInSchedule()
+        let started = Date()
+        fadeInTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let progress = schedule.multiplier(elapsed: Date().timeIntervalSince(started))
+                self.audioService.setFadeMultiplier(progress)
+                if progress >= 1 {
+                    self.fadeInTimer?.invalidate()
+                    self.fadeInTimer = nil
+                }
+            }
+        }
+    }
+
+    private func refreshNightMode() {
+        effectiveNightModeEnabled = preferences.nightModeEnabled
+            || preferences.scheduledNightMode.isActive(at: Date())
+    }
+
+    deinit {
+        fadeInTimer?.invalidate()
+        nightModeTimer?.invalidate()
     }
 
     private func persist() {

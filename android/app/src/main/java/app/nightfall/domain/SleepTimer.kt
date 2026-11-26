@@ -22,15 +22,46 @@ enum class SleepTimerOption(
     fun deadline(
         from: Instant,
         zone: ZoneId,
+        morningHour: Int = 7,
     ): Instant {
         duration?.let { return from.plus(it) }
 
         val now = from.atZone(zone)
-        var morning = now.toLocalDate().atTime(LocalTime.of(7, 0)).atZone(zone)
+        val hour = morningHour.coerceIn(0, 23)
+        var morning = now.toLocalDate().atTime(LocalTime.of(hour, 0)).atZone(zone)
         if (!morning.isAfter(now)) {
             morning = morning.plusDays(1)
         }
         return morning.toInstant()
+    }
+}
+
+data class FadeInSchedule(
+    val durationMillis: Long = 3_000L,
+) {
+    fun multiplier(elapsedMillis: Long): Float {
+        if (durationMillis <= 0) return 1f
+        return (elapsedMillis.toFloat() / durationMillis.toFloat()).coerceIn(0f, 1f)
+    }
+}
+
+@Serializable
+data class NightModeSchedule(
+    val isEnabled: Boolean = false,
+    val startHour: Int = 21,
+    val endHour: Int = 7,
+) {
+    fun isActive(
+        at: Instant,
+        zone: ZoneId,
+    ): Boolean {
+        if (!isEnabled || startHour == endHour) return false
+        val hour = at.atZone(zone).hour
+        return if (startHour < endHour) {
+            hour in startHour until endHour
+        } else {
+            hour >= startHour || hour < endHour
+        }
     }
 }
 

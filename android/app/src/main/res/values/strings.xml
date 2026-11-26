@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Nightfall</string>
+    <string name="shortcut_rainy_night_short">Rainy Night</string>
+    <string name="shortcut_rainy_night_long">Play Rainy Night</string>
+    <string name="shortcut_quiet_room_short">Quiet Room</string>
+    <string name="shortcut_quiet_room_long">Play Quiet Room</string>
+    <string name="shortcut_campfire_short">Campfire</string>
+    <string name="shortcut_campfire_long">Play Campfire</string>
 </resources>

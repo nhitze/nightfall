@@ -24,9 +24,48 @@ These are source-page candidates, not final audio selections. Listen and assess 
 
 OpenGameArt’s sound pages identify their individual uploads and licenses; the CC0 terms above establish the broad reuse permissions. The uploader’s license declaration is still an assertion, not a title warranty. Check the exact selected asset page and preserve a dated copy/screenshot or other evidence of its license when acquiring it.
 
+## Selected production files (26 November 2026)
+
+All seven app loops now come from BigSoundBank recordings by Joseph Sardin. Each individual source page displays **License CC0 (public domain): Free and royalty-free**, and the site's [license page](https://bigsoundbank.com/licenses.html) permits copying, adaptation, redistribution and commercial use without required credit. The files were downloaded from each page's official `bwf-en` WAV URL and checked against the hashes in [`audio-provenance.json`](audio-provenance.json).
+
+| App asset | Recording | Source page | Loop edit |
+| --- | --- | --- | --- |
+| `Rain.wav` | Rain on Puddle | [s1290](https://bigsoundbank.com/rain-on-puddle-s1290.html) | 8–53 s, 45 s loop, 2 s crossfade |
+| `Ocean.wav` | Sea Waves | [s0698](https://bigsoundbank.com/sea-waves-s0698.html) | 20–70 s, 50 s loop, 3 s crossfade |
+| `Fan.wav` | Electric fan #1 | [s0078](https://bigsoundbank.com/electric-fan-1-s0078.html) | 1–9 s, 8 s loop, 0.8 s crossfade |
+| `Fireplace.wav` | Fireplace #3 | [s2855](https://bigsoundbank.com/fireplace-3-s2855.html) | 20–70 s, 50 s loop, 2.5 s crossfade |
+| `Train.wav` | Train car | [s2727](https://bigsoundbank.com/train-car-s2727.html) | 200–245 s, 45 s loop, 3 s crossfade |
+| `Wind.wav` | Wind in the Trees | [s0904](https://bigsoundbank.com/wind-in-the-trees-s0904.html) | 10–60 s, 50 s loop, 3 s crossfade |
+| `Forest.wav` | Forest | [s0100](https://bigsoundbank.com/forest-s0100.html) | 3–51 s, 48 s loop, 2 s crossfade |
+
+Every loop was resampled to 44.1 kHz mono, DC-offset removed, RMS-normalized with a slow-release envelope limiter and slew-limited to soften sharp crackles. The train segment was chosen from a steady rolling passage; it still needs a listening pass to rule out announcements. The provenance manifest records the source/output SHA-256 values, gains and processing constants. Human listening approval is still **pending** and must be completed on a real device before release.
+
+## Expanded selection (26 November 2026)
+
+Twelve more BigSoundBank pages were checked individually. Every page displays **CC0 (public domain): Free and royalty-free**, and each official `bwf-en` WAV was downloaded and hashed in [`audio-provenance.json`](audio-provenance.json). The two recordings the user specifically liked are included.
+
+| App asset | Recording | Author | Source page | Loop edit |
+| --- | --- | --- | --- | --- |
+| `Birdsong.wav` | Birds Waking #4 | Joseph SARDIN | [s1906](https://bigsoundbank.com/birds-waking-4-s1906.html) | 40–75 s, 35 s loop, 3 s crossfade |
+| `ForestStream.wav` | Forest and Stream #1 | Pierre SIBANARCO | [s2713](https://bigsoundbank.com/forest-and-stream-1-s2713.html) | 25–60 s, 35 s loop, 3 s crossfade |
+| `Crickets.wav` | Campaign at Night #4 | Joseph SARDIN | [s1880](https://bigsoundbank.com/campaign-at-night-4-s1880.html) | 30–65 s, 35 s loop, 3 s crossfade |
+| `NightForest.wav` | Forest at Night After Rain | Joseph SARDIN | [s0555](https://bigsoundbank.com/forest-at-night-after-rain-s0555.html) | 3–23 s, 20 s loop, 2 s crossfade |
+| `RoofRain.wav` | Rain on car roof | Joseph SARDIN | [s1293](https://bigsoundbank.com/rain-on-car-roof-s1293.html) | 12–47 s, 35 s loop, 2.5 s crossfade |
+| `Brook.wav` | Brooklet | Joseph SARDIN | [s0864](https://bigsoundbank.com/brooklet-s0864.html) | 8–43 s, 35 s loop, 2.5 s crossfade |
+| `Shore.wav` | Small Waves, Froth and Beach | Joseph SARDIN | [s1447](https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html) | 10–45 s, 35 s loop, 3 s crossfade |
+| `GrassWind.wav` | Wind in Tall Grass | Joseph SARDIN | [s0908](https://bigsoundbank.com/wind-in-tall-grass-s0908.html) | 8–43 s, 35 s loop, 3 s crossfade |
+| `Hearth.wav` | Fireplace #5 | Joseph SARDIN | [s2857](https://bigsoundbank.com/fireplace-5-s2857.html) | 3–31 s, 28 s loop, 2.5 s crossfade |
+| `Watermill.wav` | Watermill | Pierre SIBANARCO | [s2768](https://bigsoundbank.com/mill-wheel-bladed-s2768.html) | 25–60 s, 35 s loop, 3 s crossfade |
+| `Owls.wav` | Tawny Owls | Joseph SARDIN | [s0429](https://bigsoundbank.com/owls-s0429.html) | 2–22 s, 20 s loop, 2 s crossfade |
+| `DistantStorm.wav` | Rain and thunder in a tent | Joseph SARDIN | [s0820](https://bigsoundbank.com/rain-and-storm-in-a-tent-s0820.html) | 30–70 s, 40 s loop, 3 s crossfade |
+
+These were processed with the same pipeline as the original seven. The catalog now has 19 field recordings and 24 one-tap mixes. Human listening approval is still **pending**, especially for birdsong/owl calls, the short forest and owl loops, and thunder peaks; check them on a real device before release.
+
 ## Samples installed in the browser demo
 
-Two BigSoundBank MP3s are bundled in `prototype/audio/` and copied into the LAN demo. The browser uses native audio controls and **does not loop these samples**; their loop boundaries have not been approved for Nightfall playback. The source pages identify both as CC0 and BigSoundBank’s license terms permit copying, redistribution, adaptation, and commercial use in any format, including apps.
+A separate playback checker at `prototype/NightfallPlaybackCheck.html` serves all 19 final production WAVs from the demo host and lets them be mixed and looped in the browser. It uses the same files and hashes recorded in `audio-provenance.json`; it is only a review aid for loop boundaries and mix balance.
+
+Two older BigSoundBank MP3s are also bundled in `prototype/audio/` and copied into the LAN demo's original visual prototype. The browser uses native audio controls for those and **does not loop them**; their loop boundaries have not been approved for Nightfall playback. The source pages identify both as CC0 and BigSoundBank’s license terms permit copying, redistribution, adaptation, and commercial use in any format, including apps.
 
 | Local file | Source | Size / duration | SHA-256 |
 | --- | --- | --- | --- |

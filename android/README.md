@@ -24,12 +24,18 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Audio and privacy
 
-- Sound loops are read from the iOS app's shared source assets at `../Nightfall/Resources/Sounds`; the WAVs are packaged uncompressed for Android's asset descriptor.
+- Sound loops are read from the iOS app's shared source assets at `../Nightfall/Resources/Sounds`; the 19 bundled WAVs are packaged uncompressed for Android's asset descriptor, alongside three locally generated noise sounds and 24 curated mixes.
 - White, pink, and brown noise are generated locally as WAV data.
 - No network permission or networking SDK is included.
 - Preferences are stored in app-private SharedPreferences. Android backup is disabled.
 - Android requires a foreground media-playback service and an ongoing system media-control notification while background playback is active. It is shown only for playback and provides play/pause/stop controls; it is not a promotional or alert notification.
 - Audio never starts automatically on launch.
+
+## Quick launch
+
+Long-press the installed Nightfall icon to see static shortcuts for **Rainy Night**, **Quiet Room**, and **Campfire**. Choosing one activates that starter mix and starts playback with the gentle fade-in. The other 21 curated mixes are available in the app. These shortcuts work offline and do not open a network URL.
+
+The **About** action shows BigSoundBank credits and the developer imprint (`Nils Hitze`, `Adolf-Hällmayr-Weg 24`, `85221 Dachau, Germany`, `nhitze@gmail.com`). Its links hand off to the device browser only when tapped; Nightfall itself has no `INTERNET` permission.
 
 ## Functional test checklist
 
@@ -43,7 +49,11 @@ Run unit tests first, then use a real Android device (API 26+) for the platform 
 6. Disconnect wired/Bluetooth headphones; playback should pause instead of unexpectedly switching to the speaker.
 7. Cause an audio-focus interruption (for example, a call). Playback should resume only when Android grants focus and the user had not paused it.
 8. Set a timer, background the app, verify the fade in the final five minutes, then confirm all sounds stop.
-9. Force-stop and relaunch. Preferences should remain saved, but audio must not autoplay.
+9. After the timer finishes, tap “15 more minutes” and confirm a fresh 15-minute timer starts with a gentle fade-in.
+10. In the timer sheet, change the “Until morning” hour and the scheduled night-mode hours. Night mode should turn on automatically inside the scheduled window.
+11. Long-press the app icon and invoke each starter-preset shortcut. The correct mix should start with the gentle fade-in; opening the app normally should remain silent.
+12. Open **About** and confirm the BigSoundBank links, sound credits, and imprint are shown. Tapping a link opens the external browser, not an in-app web view.
+13. Force-stop and relaunch. Preferences should remain saved, but audio must not autoplay.
 
 No Android device/emulator was attached in the development environment, so the real-device checklist remains unverified.
 

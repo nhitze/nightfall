@@ -6,13 +6,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.nightfall.data.PreferencesRepository
 import app.nightfall.data.SharedPreferencesStorage
+import app.nightfall.domain.FadeInSchedule
 import app.nightfall.domain.MixComponent
 import app.nightfall.domain.MixFactory
+import app.nightfall.domain.MixLibrary
+import app.nightfall.domain.NightModeSchedule
 import app.nightfall.domain.NightfallPreferences
 import app.nightfall.domain.SleepTimerOption
 import app.nightfall.domain.SoundKind
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -44,6 +49,8 @@ class NightfallViewModel(
             ),
         )
     private val mutableTimerRemainingMillis = MutableStateFlow<Long?>(null)
+    private val mutableTimerDidExpire = MutableStateFlow(false)
+    private val mutableEffectiveNightMode = MutableStateFlow(false)
     private val mutableErrorMessage = MutableStateFlow<String?>(null)
     private val appContext = application.applicationContext
 
@@ -51,10 +58,13 @@ class NightfallViewModel(
     private var serviceBound = false
     private var pendingServiceAction: ((AudioPlaybackService.LocalBinder) -> Unit)? = null
     private var playbackStateJob: Job? = null
+    private var fadeInJob: Job? = null
 
     val preferences: StateFlow<NightfallPreferences> = mutablePreferences.asStateFlow()
     val playback: StateFlow<PlaybackSnapshot> = mutablePlayback.asStateFlow()
     val timerRemainingMillis: StateFlow<Long?> = mutableTimerRemainingMillis.asStateFlow()
+    val timerDidExpire: StateFlow<Boolean> = mutableTimerDidExpire.asStateFlow()
+    val effectiveNightModeEnabled: StateFlow<Boolean> = mutableEffectiveNightMode.asStateFlow()
     val errorMessage: StateFlow<String?> = mutableErrorMessage.asStateFlow()
 
     private val serviceConnection =
@@ -91,10 +101,12 @@ class NightfallViewModel(
     init {
         connectToPlaybackService()
         refreshTimerRemaining()
+        refreshNightMode()
         viewModelScope.launch {
             while (true) {
                 delay(1_000)
                 refreshTimerRemaining()
+                refreshNightMode()
             }
         }
     }
@@ -108,9 +120,9 @@ class NightfallViewModel(
 
         val mix = mutablePreferences.value.activeMix
         if (currentBinder == null) {
-            withAudioService { startMix(it, mix) }
+            withAudioService { startMixWithFadeIn(it, mix) }
         } else if (currentBinder.playbackState.value.activeMix == null) {
-            startMix(currentBinder, mix)
+            startMixWithFadeIn(currentBinder, mix)
         } else {
             if (!currentBinder.resume()) showAudioError()
         }
@@ -125,7 +137,7 @@ class NightfallViewModel(
         val binder = audioBinder
         if (binder == null) return
         if (mutablePlayback.value.playingComponentIds.isNotEmpty()) {
-            startMix(binder, updated)
+            startMixWithFadeIn(binder, updated)
         } else {
             binder.selectMix(updated)
         }
@@ -134,6 +146,24 @@ class NightfallViewModel(
     fun select(sound: SoundKind) {
         val volume = mutablePreferences.value.soundVolumes[sound] ?: MixComponent.DEFAULT_COMPONENT_VOLUME
         activate(SoundMix(name = sound.title, components = listOf(MixComponent(sound, volume))))
+    }
+
+    fun playMix(id: String): Boolean {
+        val mix = MixLibrary.findById(id, mutablePreferences.value) ?: return false
+        val updated = applySavedVolumes(mix)
+        updatePreferences { current ->
+            current.copy(
+                activeMix = updated,
+                recentMixes = remember(current.recentMixes, updated),
+            )
+        }
+        if (mutableTimerDidExpire.value) {
+            mutableTimerDidExpire.value = false
+            mutableTimerRemainingMillis.value = null
+            audioBinder?.setTimerDeadline(null)
+        }
+        withAudioService { binder -> startMixWithFadeIn(binder, updated) }
+        return true
     }
 
     fun addToMix(sound: SoundKind) {
@@ -214,18 +244,56 @@ class NightfallViewModel(
     }
 
     fun startTimer() {
+        val current = mutablePreferences.value
         val deadline =
-            mutablePreferences.value.timerOption.deadline(
+            current.timerOption.deadline(
                 from = Instant.now(),
                 zone = ZoneId.systemDefault(),
+                morningHour = current.morningHour,
             ).toEpochMilli()
+        mutableTimerDidExpire.value = false
         updatePreferences { it.copy(timerDeadlineEpochMillis = deadline) }
         audioBinder?.setTimerDeadline(deadline)
     }
 
     fun cancelTimer() {
+        mutableTimerDidExpire.value = false
         updatePreferences { it.copy(timerDeadlineEpochMillis = null) }
         audioBinder?.setTimerDeadline(null)
+    }
+
+    fun extendTimer() {
+        val deadline =
+            SleepTimerOption.FIFTEEN_MINUTES
+                .deadline(from = Instant.now(), zone = ZoneId.systemDefault())
+                .toEpochMilli()
+        mutableTimerDidExpire.value = false
+        updatePreferences { it.copy(timerDeadlineEpochMillis = deadline) }
+        audioBinder?.setTimerDeadline(deadline)
+        audioBinder?.let { startMixWithFadeIn(it, mutablePreferences.value.activeMix) }
+            ?: withAudioService { startMixWithFadeIn(it, mutablePreferences.value.activeMix) }
+    }
+
+    fun setMorningHour(hour: Int) {
+        updatePreferences { it.copy(morningHour = hour.coerceIn(0, 23)) }
+    }
+
+    fun setScheduledNightMode(
+        enabled: Boolean,
+        startHour: Int,
+        endHour: Int,
+    ) {
+        updatePreferences {
+            it.copy(
+                scheduledNightMode =
+                    NightModeSchedule(
+                        isEnabled = enabled,
+                        startHour = startHour.coerceIn(0, 23),
+                        endHour = endHour.coerceIn(0, 23),
+                    ),
+            )
+        }
+        refreshNightMode()
     }
 
     fun toggleFavorite(sound: SoundKind) {
@@ -259,6 +327,7 @@ class NightfallViewModel(
 
     fun setNightMode(enabled: Boolean) {
         updatePreferences { it.copy(nightModeEnabled = enabled) }
+        refreshNightMode()
     }
 
     fun setLightAppearance(enabled: Boolean) {
@@ -313,11 +382,36 @@ class NightfallViewModel(
         preferencesRepository.save(updated)
     }
 
-    private fun startMix(
+    private fun startMixWithFadeIn(
         binder: AudioPlaybackService.LocalBinder,
         mix: SoundMix,
     ) {
-        if (!binder.play(mix)) showAudioError()
+        binder.setFadeMultiplier(0f)
+        if (!binder.play(mix)) {
+            binder.setFadeMultiplier(1f)
+            showAudioError()
+            return
+        }
+        fadeInJob?.cancel()
+        val schedule = FadeInSchedule()
+        val started = SystemClock.elapsedRealtime()
+        fadeInJob =
+            viewModelScope.launch {
+                while (isActive) {
+                    val elapsed = SystemClock.elapsedRealtime() - started
+                    val progress = schedule.multiplier(elapsed)
+                    binder.setFadeMultiplier(progress)
+                    if (progress >= 1f) break
+                    delay(100)
+                }
+            }
+    }
+
+    private fun refreshNightMode() {
+        val current = mutablePreferences.value
+        mutableEffectiveNightMode.value =
+            current.nightModeEnabled ||
+            current.scheduledNightMode.isActive(Instant.now(), ZoneId.systemDefault())
     }
 
     private fun showAudioError() {
@@ -334,6 +428,7 @@ class NightfallViewModel(
         val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(0L)
         mutableTimerRemainingMillis.value = remaining
         if (remaining == 0L) {
+            mutableTimerDidExpire.value = true
             updatePreferences { it.copy(timerDeadlineEpochMillis = null) }
             audioBinder?.setTimerDeadline(null)
         }
@@ -372,6 +467,7 @@ class NightfallViewModel(
             (first.name == second.name && first.components.map(MixComponent::sound) == second.components.map(MixComponent::sound))
 
     override fun onCleared() {
+        fadeInJob?.cancel()
         playbackStateJob?.cancel()
         if (serviceBound) appContext.unbindService(serviceConnection)
         super.onCleared()

@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nightfall.domain.MixComponent
 import app.nightfall.domain.MixFactory
+import app.nightfall.domain.NightModeSchedule
 import app.nightfall.domain.NightfallPreferences
 import app.nightfall.domain.SleepTimerOption
 import app.nightfall.domain.SoundKind
@@ -56,12 +58,15 @@ fun NightfallApp(viewModel: NightfallViewModel) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     val remainingMillis by viewModel.timerRemainingMillis.collectAsStateWithLifecycle()
+    val timerDidExpire by viewModel.timerDidExpire.collectAsStateWithLifecycle()
+    val effectiveNightMode by viewModel.effectiveNightModeEnabled.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
     var showTimer by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
 
     val colors =
         when {
-            preferences.nightModeEnabled -> nightModeColors()
+            effectiveNightMode -> nightModeColors()
             preferences.useLightAppearance -> lightAppearanceColors()
             else ->
                 darkColorScheme(
@@ -88,10 +93,11 @@ fun NightfallApp(viewModel: NightfallViewModel) {
                 ) {
                     item {
                         Header(
-                            nightMode = preferences.nightModeEnabled,
+                            nightMode = effectiveNightMode,
                             useLightAppearance = preferences.useLightAppearance,
                             onNightModeToggle = { viewModel.setNightMode(!preferences.nightModeEnabled) },
                             onAppearanceToggle = { viewModel.setLightAppearance(!preferences.useLightAppearance) },
+                            onAboutClick = { showAbout = true },
                         )
                     }
 
@@ -106,6 +112,8 @@ fun NightfallApp(viewModel: NightfallViewModel) {
                             preferences = preferences,
                             isPlaying = playback.playingComponentIds.isNotEmpty(),
                             remainingMillis = remainingMillis,
+                            timerDidExpire = timerDidExpire,
+                            onExtendTimer = viewModel::extendTimer,
                             onTogglePlayback = viewModel::togglePlayback,
                             onMasterVolumeChange = viewModel::setMasterVolume,
                             onTimerClick = { showTimer = true },
@@ -170,7 +178,16 @@ fun NightfallApp(viewModel: NightfallViewModel) {
         SleepTimerSheet(
             selected = preferences.timerOption,
             isRunning = remainingMillis != null,
+            timerDidExpire = timerDidExpire,
+            morningHour = preferences.morningHour,
+            scheduledNightMode = preferences.scheduledNightMode,
             onSelect = viewModel::setTimerOption,
+            onMorningHourChange = viewModel::setMorningHour,
+            onScheduledNightModeChange = viewModel::setScheduledNightMode,
+            onExtend = {
+                viewModel.extendTimer()
+                showTimer = false
+            },
             onStart = {
                 viewModel.startTimer()
                 showTimer = false
@@ -181,6 +198,10 @@ fun NightfallApp(viewModel: NightfallViewModel) {
             },
             onDismiss = { showTimer = false },
         )
+    }
+
+    if (showAbout) {
+        AboutDialog(onDismiss = { showAbout = false })
     }
 
     if (errorMessage != null) {
@@ -203,6 +224,7 @@ private fun Header(
     useLightAppearance: Boolean,
     onNightModeToggle: () -> Unit,
     onAppearanceToggle: () -> Unit,
+    onAboutClick: () -> Unit,
 ) {
     Row(
         modifier =
@@ -226,7 +248,72 @@ private fun Header(
         TextButton(onClick = onAppearanceToggle) {
             Text(if (useLightAppearance) "Dark" else "Light")
         }
+        TextButton(
+            onClick = onAboutClick,
+            modifier = Modifier.semantics { contentDescription = "About Nightfall" },
+        ) {
+            Text("About")
+        }
     }
+}
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("About Nightfall") },
+        text = {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    Text("Version 1.1.0", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Nightfall plays everything from this device. No account, ads, analytics, " +
+                            "purchases, tracking, or app network requests.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                }
+                item {
+                    Text("Sound credits", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "CC0 field recordings from BigSoundBank by Joseph SARDIN and Pierre SIBANARCO. " +
+                            "White, pink, and brown noise are generated on the device.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                    TextButton(onClick = { uriHandler.openUri("https://bigsoundbank.com") }) {
+                        Text("Visit BigSoundBank")
+                    }
+                    TextButton(onClick = { uriHandler.openUri("https://bigsoundbank.com/licenses.html") }) {
+                        Text("Read the BigSoundBank license")
+                    }
+                }
+                item {
+                    Text("Imprint", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Nils Hitze\nAdolf-Hällmayr-Weg 24\n85221 Dachau, Germany",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                    TextButton(onClick = { uriHandler.openUri("mailto:nhitze@gmail.com") }) {
+                        Text("nhitze@gmail.com")
+                    }
+                    TextButton(onClick = { uriHandler.openUri("https://silberkind.de/impressum/") }) {
+                        Text("Full imprint")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Done")
+            }
+        },
+    )
 }
 
 @Composable
@@ -251,6 +338,8 @@ private fun NowPlayingCard(
     preferences: NightfallPreferences,
     isPlaying: Boolean,
     remainingMillis: Long?,
+    timerDidExpire: Boolean,
+    onExtendTimer: () -> Unit,
     onTogglePlayback: () -> Unit,
     onMasterVolumeChange: (Float) -> Unit,
     onTimerClick: () -> Unit,
@@ -346,10 +435,18 @@ private fun NowPlayingCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.Start,
                 ) {
-                    Text(remainingMillis?.let { "Sounds stop in ${formatTime(it)}" } ?: "Sleep timer")
+                    Text(
+                        if (timerDidExpire) {
+                            "Timer finished"
+                        } else {
+                            remainingMillis?.let { "Sounds stop in ${formatTime(it)}" } ?: "Sleep timer"
+                        },
+                    )
                     Text(
                         text =
-                            if (remainingMillis == null) {
+                            if (timerDidExpire) {
+                                "Tap for 15 more minutes"
+                            } else if (remainingMillis == null) {
                                 preferences.timerOption.title
                             } else {
                                 "Fades out over the final 5 minutes"
@@ -357,6 +454,16 @@ private fun NowPlayingCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
+                }
+            }
+
+            if (timerDidExpire) {
+                Button(
+                    onClick = onExtendTimer,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text("15 more minutes")
                 }
             }
         }
@@ -578,7 +685,13 @@ private fun SectionHeading(
 private fun SleepTimerSheet(
     selected: SleepTimerOption,
     isRunning: Boolean,
+    timerDidExpire: Boolean,
+    morningHour: Int,
+    scheduledNightMode: NightModeSchedule,
     onSelect: (SleepTimerOption) -> Unit,
+    onMorningHourChange: (Int) -> Unit,
+    onScheduledNightModeChange: (Boolean, Int, Int) -> Unit,
+    onExtend: () -> Unit,
     onStart: () -> Unit,
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
@@ -590,7 +703,7 @@ private fun SleepTimerSheet(
         ) {
             Text("Sleep timer", fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Fades out over the final 5 minutes. Until morning ends at 7:00 AM.",
+                "Fades out over the final 5 minutes. Until morning ends at %02d:00.".format(morningHour),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
             )
@@ -601,6 +714,34 @@ private fun SleepTimerSheet(
                 ) {
                     RadioButton(selected = selected == option, onClick = { onSelect(option) })
                     Text(option.title, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            if (selected == SleepTimerOption.UNTIL_MORNING) {
+                HourStepper("Morning hour", morningHour, onMorningHourChange)
+            }
+            Text("Dim the screen automatically", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            TextButton(
+                onClick = {
+                    onScheduledNightModeChange(
+                        !scheduledNightMode.isEnabled,
+                        scheduledNightMode.startHour,
+                        scheduledNightMode.endHour,
+                    )
+                },
+            ) {
+                Text(if (scheduledNightMode.isEnabled) "Scheduled night mode: on" else "Scheduled night mode: off")
+            }
+            if (scheduledNightMode.isEnabled) {
+                HourStepper("From", scheduledNightMode.startHour) { hour ->
+                    onScheduledNightModeChange(true, hour, scheduledNightMode.endHour)
+                }
+                HourStepper("Until", scheduledNightMode.endHour) { hour ->
+                    onScheduledNightModeChange(true, scheduledNightMode.startHour, hour)
+                }
+            }
+            if (timerDidExpire) {
+                Button(onClick = onExtend, modifier = Modifier.fillMaxWidth()) {
+                    Text("15 more minutes")
                 }
             }
             Row(
@@ -614,6 +755,27 @@ private fun SleepTimerSheet(
                     TextButton(onClick = onCancel) { Text("Turn off") }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HourStepper(
+    label: String,
+    hour: Int,
+    onChange: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onChange((hour + 23) % 24) }) {
+            Text("−", modifier = Modifier.semantics { contentDescription = "Decrease $label" })
+        }
+        Text("%02d:00".format(hour), modifier = Modifier.padding(horizontal = 6.dp))
+        TextButton(onClick = { onChange((hour + 1) % 24) }) {
+            Text("+", modifier = Modifier.semantics { contentDescription = "Increase $label" })
         }
     }
 }

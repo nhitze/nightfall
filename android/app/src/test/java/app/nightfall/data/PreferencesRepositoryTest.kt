@@ -2,6 +2,7 @@ package app.nightfall.data
 
 import app.nightfall.domain.MixComponent
 import app.nightfall.domain.MixFactory
+import app.nightfall.domain.NightModeSchedule
 import app.nightfall.domain.NightfallPreferences
 import app.nightfall.domain.SleepTimerOption
 import app.nightfall.domain.SoundKind
@@ -32,6 +33,8 @@ class PreferencesRepositoryTest {
                 timerDeadlineEpochMillis = 1_800_000_300L,
                 hasSeenOnboarding = true,
                 nightModeEnabled = true,
+                morningHour = 6,
+                scheduledNightMode = NightModeSchedule(isEnabled = true, startHour = 22, endHour = 6),
             )
         val firstRepository = PreferencesRepository(storage)
 

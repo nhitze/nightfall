@@ -11,6 +11,8 @@ android/keystore.properties
 android/**/build/
 *.jks
 *.keystore
+__pycache__/
+*.pyc
 
 # Machine-local demo deployment
 /nightfall-demo-host/
