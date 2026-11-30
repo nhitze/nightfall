@@ -233,13 +233,13 @@ SOURCES = (
     ),
     Source(
         "DistantStorm",
-        "0820",
-        "rain-and-storm-in-a-tent-s0820",
-        "Rain and thunder in a tent",
+        "0740",
+        "rain-and-storm-2-s0740",
+        "Rain and Thunder #2",
         "Joseph Sardin",
-        start=30.0,
-        length=40.0,
-        crossfade=3.0,
+        start=60.0,
+        length=90.0,
+        crossfade=5.0,
     ),
 )
 

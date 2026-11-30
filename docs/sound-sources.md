@@ -57,7 +57,7 @@ Twelve more BigSoundBank pages were checked individually. Every page displays **
 | `Hearth.wav` | Fireplace #5 | Joseph SARDIN | [s2857](https://bigsoundbank.com/fireplace-5-s2857.html) | 3–31 s, 28 s loop, 2.5 s crossfade |
 | `Watermill.wav` | Watermill | Pierre SIBANARCO | [s2768](https://bigsoundbank.com/mill-wheel-bladed-s2768.html) | 25–60 s, 35 s loop, 3 s crossfade |
 | `Owls.wav` | Tawny Owls | Joseph SARDIN | [s0429](https://bigsoundbank.com/owls-s0429.html) | 2–22 s, 20 s loop, 2 s crossfade |
-| `DistantStorm.wav` | Rain and thunder in a tent | Joseph SARDIN | [s0820](https://bigsoundbank.com/rain-and-storm-in-a-tent-s0820.html) | 30–70 s, 40 s loop, 3 s crossfade |
+| `DistantStorm.wav` | Rain and Thunder #2 | Joseph SARDIN | [s0740](https://bigsoundbank.com/rain-and-storm-2-s0740.html) | 60–150 s, 90 s loop, 5 s crossfade |
 
 These were processed with the same pipeline as the original seven. The catalog now has 19 field recordings and 24 one-tap mixes. Human listening approval is still **pending**, especially for birdsong/owl calls, the short forest and owl loops, and thunder peaks; check them on a real device before release.
 

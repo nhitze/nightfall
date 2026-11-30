@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T20:25:59+00:00",
+  "generated_at": "2026-11-30T16:02:14+00:00",
   "license_reference": "https://bigsoundbank.com/licenses.html",
   "format": "mono, 44100 Hz, 16-bit PCM WAV",
   "normalization": {
@@ -301,19 +301,19 @@
     },
     {
       "name": "DistantStorm",
-      "source_title": "Rain and thunder in a tent",
+      "source_title": "Rain and Thunder #2",
       "creator": "Joseph Sardin",
-      "source_page": "https://bigsoundbank.com/rain-and-storm-in-a-tent-s0820.html",
-      "source_wav": "https://bigsoundbank.com/UPLOAD/bwf-en/0820.wav",
+      "source_page": "https://bigsoundbank.com/rain-and-storm-2-s0740.html",
+      "source_wav": "https://bigsoundbank.com/UPLOAD/bwf-en/0740.wav",
       "license": "CC0 1.0 (public domain), stated on the individual source page",
-      "source_sha256": "9df63103173a8f1af692ee71b573e370577b975dbdd5baa41a95c98f18b4a641",
-      "source_start_seconds": 30.0,
-      "loop_length_seconds": 40.0,
-      "crossfade_seconds": 3.0,
-      "output_gain": 3.8931,
+      "source_sha256": "36847b8eaf2107ea3a811e44081f3d988064400e18b6cc942230947371152933",
+      "source_start_seconds": 60.0,
+      "loop_length_seconds": 90.0,
+      "crossfade_seconds": 5.0,
+      "output_gain": 8.6252,
       "output_file": "Nightfall/Resources/Sounds/DistantStorm.wav",
-      "output_sha256": "3ab70f92285fc5a71d9794690e6bf292bba7419f37ee8a58c2c99383c621f4a6",
-      "output_bytes": 3528044
+      "output_sha256": "da173fca49e3f96d8d9808ef4ca89f61205e886e8ba2a7826580ecf8f750711c",
+      "output_bytes": 7938044
     }
   ]
 }
