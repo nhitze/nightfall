@@ -16,7 +16,7 @@ The native Android app lives in [`android/`](android/README.md). Build and test 
 
 ## Features
 
-Nightfall mixes up to three locally stored sounds, with per-sound and master volume, favorites, 24 curated one-tap mixes, and no autoplay. The catalog has 19 bundled CC0 field recordings plus White, Pink, and Brown noise generated on the device. The sleep timer offers 15/30/45/60/90 minutes and “Until morning”, with a five-minute fade-out. Version 1.1.0 adds:
+Nightfall mixes up to three locally stored sounds, with per-sound and master volume, favorites, 24 curated one-tap mixes, and no autoplay. The catalog has 20 bundled CC0 field recordings plus White, Pink, and Brown noise generated on the device. The sleep timer offers 15/30/45/60/90 minutes and “Until morning”, with a five-minute fade-out. Version 1.1.0 adds:
 
 - Twelve additional CC0 recordings and 21 additional one-tap mixes.
 - An About screen with sound credits, a BigSoundBank link, and the developer imprint required for store distribution.
@@ -55,7 +55,7 @@ A browser-only playback checker is available at `prototype/NightfallPlaybackChec
 
 ## Audio and licenses
 
-`Nightfall/Resources/Sounds` contains **19 CC0 field recordings**: Rain, Ocean, Fan, Fireplace, Train, Wind, Forest, Birdsong, ForestStream, Crickets, NightForest, RoofRain, Brook, Shore, GrassWind, Hearth, Watermill, Owls, and DistantStorm. Each file is a seamless mono, 44.1 kHz, 16-bit PCM WAV loop, 8–90 seconds long. They were cut, crossfaded, loudness-matched and encoded from BigSoundBank sources by `Scripts/prepare_production_audio.py`; source pages, license evidence, download URLs, hashes and edit settings are recorded in [`docs/audio-provenance.json`](docs/audio-provenance.json). The bundled loops add roughly 65 MB before compression. `Scripts/generate_placeholder_audio.py` remains only as the original synthetic-demo generator and is no longer used for app assets.
+`Nightfall/Resources/Sounds` contains **20 CC0 field recordings**: Rain, Ocean, Fan, Fireplace, Train, SteamTrain, Wind, Forest, Birdsong, ForestStream, Crickets, NightForest, RoofRain, Brook, Shore, GrassWind, Hearth, Watermill, Owls, and DistantStorm. Each file is a seamless mono, 44.1 kHz, 16-bit PCM WAV loop, 8–90 seconds long. They were cut, crossfaded, loudness-matched and encoded from BigSoundBank sources by `Scripts/prepare_production_audio.py`; source pages, license evidence, download URLs, hashes and edit settings are recorded in [`docs/audio-provenance.json`](docs/audio-provenance.json). The bundled loops add roughly 66 MB before compression. `SteamTrain.wav` is a deterministic blend of 55% steam locomotive and 45% train-car loop, so it stays seamless because both source loops share the same 45-second period. `Scripts/generate_placeholder_audio.py` remains only as the original synthetic-demo generator and is no longer used for app assets.
 
 White, pink, and brown noise are synthesized locally on both platforms. They do not require bundled audio.
 

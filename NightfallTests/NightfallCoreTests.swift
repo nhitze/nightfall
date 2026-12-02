@@ -42,9 +42,9 @@ final class MixCreationTests: XCTestCase {
 
 final class SoundCatalogTests: XCTestCase {
     func testExpandedCatalogAndPresetLibraryAreInternallyConsistent() throws {
-        XCTAssertEqual(SoundKind.all.count, 22)
+        XCTAssertEqual(SoundKind.all.count, 23)
         XCTAssertEqual(Set(SoundKind.all.map(\.rawValue)).count, SoundKind.all.count)
-        XCTAssertEqual(SoundKind.all.compactMap(\.bundledFilename).count, 19)
+        XCTAssertEqual(SoundKind.all.compactMap(\.bundledFilename).count, 20)
         XCTAssertEqual(SoundMix.starterPresets.count, 24)
         XCTAssertEqual(Set(SoundMix.starterPresets.map(\.id)).count, 24)
         XCTAssertEqual(Set(SoundMix.starterPresets.map(\.name)).count, 24)

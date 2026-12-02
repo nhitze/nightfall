@@ -17,6 +17,7 @@ enum class SoundKind(
     FAN("Fan", "Fan.wav", "✺"),
     FIREPLACE("Fireplace", "Fireplace.wav", "♨"),
     TRAIN("Train", "Train.wav", "▰"),
+    STEAM_TRAIN("Steam Train", "SteamTrain.wav", "☁"),
     WIND("Wind", "Wind.wav", "≋"),
     FOREST("Forest", "Forest.wav", "♧"),
     BIRDSONG("Birdsong", "Birdsong.wav", "✦"),

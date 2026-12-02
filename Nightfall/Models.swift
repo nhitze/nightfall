@@ -9,6 +9,7 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
     case fan
     case fireplace
     case train
+    case steamTrain
     case wind
     case forest
     case birdsong
@@ -36,6 +37,7 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
         case .fan: "Fan"
         case .fireplace: "Fireplace"
         case .train: "Train"
+        case .steamTrain: "Steam Train"
         case .wind: "Wind"
         case .forest: "Forest"
         case .birdsong: "Birdsong"
@@ -63,6 +65,7 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
         case .fan: "fanblades.fill"
         case .fireplace: "flame.fill"
         case .train: "tram.fill"
+        case .steamTrain: "smoke.fill"
         case .wind: "wind"
         case .forest: "tree.fill"
         case .birdsong: "bird.fill"
@@ -89,6 +92,7 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
         case .fan: "Fan.wav"
         case .fireplace: "Fireplace.wav"
         case .train: "Train.wav"
+        case .steamTrain: "SteamTrain.wav"
         case .wind: "Wind.wav"
         case .forest: "Forest.wav"
         case .birdsong: "Birdsong.wav"
@@ -108,7 +112,7 @@ enum SoundKind: String, Codable, CaseIterable, Identifiable {
 
     static let all: [SoundKind] = [
         .whiteNoise, .pinkNoise, .brownNoise, .rain, .ocean,
-        .fan, .fireplace, .train, .wind, .forest,
+        .fan, .fireplace, .train, .steamTrain, .wind, .forest,
         .birdsong, .forestStream, .crickets, .nightForest,
         .roofRain, .brook, .shore, .grassWind, .hearth,
         .watermill, .owls, .distantStorm

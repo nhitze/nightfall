@@ -48,6 +48,8 @@ class Source:
     start: float
     length: float
     crossfade: float
+    blend_with: str | None = None
+    blend_weight: float = 0.0
 
 
 SOURCES = (
@@ -100,6 +102,18 @@ SOURCES = (
         start=200.0,
         length=45.0,
         crossfade=3.0,
+    ),
+    Source(
+        "SteamTrain",
+        "3018",
+        "steam-locomotive-2-s3018",
+        "Steam Locomotive #2",
+        "Joseph Sardin",
+        start=20.0,
+        length=45.0,
+        crossfade=5.0,
+        blend_with="Train",
+        blend_weight=0.45,
     ),
     Source(
         "Wind",
@@ -370,6 +384,7 @@ def sha256(path: Path) -> str:
 def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     entries = []
+    rendered: dict[str, array.array] = {}
 
     for span in SOURCES:
         source_path = SOURCE_DIR / f"{span.asset_id}.wav"
@@ -384,29 +399,62 @@ def main() -> None:
         loop = crossfade_loop(resample(decoded, source_rate), span)
         gain = normalize(loop)
         smooth_transients(loop)
+
+        blend_note = None
+        if span.blend_with is not None:
+            if span.blend_with not in rendered:
+                raise SystemExit(
+                    f"{span.output_name}: blend target {span.blend_with} must be generated first"
+                )
+            if not 0.0 < span.blend_weight < 1.0:
+                raise SystemExit(f"{span.output_name}: blend weight must be between 0 and 1")
+            target = rendered[span.blend_with]
+            if len(target) != len(loop):
+                raise SystemExit(
+                    f"{span.output_name}: blend target {span.blend_with} length mismatch"
+                )
+            weight = span.blend_weight
+            loop = array.array(
+                "f",
+                (
+                    (1.0 - weight) * value + weight * other
+                    for value, other in zip(loop, target)
+                ),
+            )
+            gain = normalize(loop)
+            smooth_transients(loop)
+            blend_note = (
+                f"{weight:.0%} {span.blend_with} mixed under the {span.title} loop"
+            )
+
+        rendered[span.output_name] = loop
         output_path = OUTPUT_DIR / f"{span.output_name}.wav"
         write_wav(output_path, loop)
-        entries.append(
-            {
-                "name": span.output_name,
-                "source_title": span.title,
-                "creator": span.creator,
-                "source_page": f"https://bigsoundbank.com/{span.page_slug}.html",
-                "source_wav": f"https://bigsoundbank.com/UPLOAD/bwf-en/{span.asset_id}.wav",
-                "license": "CC0 1.0 (public domain), stated on the individual source page",
-                "source_sha256": sha256(source_path),
-                "source_start_seconds": span.start,
-                "loop_length_seconds": span.length,
-                "crossfade_seconds": span.crossfade,
-                "output_gain": round(gain, 4),
-                "output_file": f"Nightfall/Resources/Sounds/{span.output_name}.wav",
-                "output_sha256": sha256(output_path),
-                "output_bytes": output_path.stat().st_size,
-            }
-        )
+        entry = {
+            "name": span.output_name,
+            "source_title": span.title,
+            "creator": span.creator,
+            "source_page": f"https://bigsoundbank.com/{span.page_slug}.html",
+            "source_wav": f"https://bigsoundbank.com/UPLOAD/bwf-en/{span.asset_id}.wav",
+            "license": "CC0 1.0 (public domain), stated on the individual source page",
+            "source_sha256": sha256(source_path),
+            "source_start_seconds": span.start,
+            "loop_length_seconds": span.length,
+            "crossfade_seconds": span.crossfade,
+            "output_gain": round(gain, 4),
+            "output_file": f"Nightfall/Resources/Sounds/{span.output_name}.wav",
+            "output_sha256": sha256(output_path),
+            "output_bytes": output_path.stat().st_size,
+        }
+        if span.blend_with is not None:
+            entry["blend_with"] = span.blend_with
+            entry["blend_weight"] = span.blend_weight
+            entry["blend_note"] = blend_note
+        entries.append(entry)
         print(
             f"{span.output_name}: {span.length:.0f}s loop, "
             f"{output_path.stat().st_size / 1_048_576:.1f} MiB, gain {gain:.2f}x"
+            + (f", {blend_note}" if blend_note else "")
         )
 
     manifest = {

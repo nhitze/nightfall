@@ -31,8 +31,8 @@ class MixLibraryTest {
 
     @Test
     fun expandedCatalogAndPresetLibraryAreInternallyConsistent() {
-        assertEquals(22, SoundKind.entries.size)
-        assertEquals(19, SoundKind.entries.count { it.assetFilename != null })
+        assertEquals(23, SoundKind.entries.size)
+        assertEquals(20, SoundKind.entries.count { it.assetFilename != null })
         assertEquals(24, SoundMix.starterPresets.size)
         assertEquals(24, SoundMix.starterPresets.map { it.id }.toSet().size)
         assertEquals(24, SoundMix.starterPresets.map { it.name }.toSet().size)
