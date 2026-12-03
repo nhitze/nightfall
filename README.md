@@ -12,11 +12,11 @@ Nightfall is a private, offline-first sleep-sound app for iPhone (iOS 17+) and A
 
 This workspace was prepared on Linux, which does not include Xcode or `xcodebuild`; the project must be compiled and exercised on macOS before distribution.
 
-The native Android app lives in [`android/`](android/README.md). Build and test instructions are in that directory. The shipped 1.0.0 release is cut from `release/1.0.0` and tagged `v1.0.0`; the current 1.1.0 work is in progress and iOS distribution still requires a Mac with Xcode.
+The native Android app lives in [`android/`](android/README.md). Build and test instructions are in that directory. The shipped 1.0.0 release is cut from `release/1.0.0` and tagged `v1.0.0`; the current 1.2.0 work is in progress and iOS distribution still requires a Mac with Xcode.
 
 ## Features
 
-Nightfall mixes up to three locally stored sounds, with per-sound and master volume, favorites, 24 curated one-tap mixes, and no autoplay. The catalog has 20 bundled CC0 field recordings plus White, Pink, and Brown noise generated on the device. The sleep timer offers 15/30/45/60/90 minutes and “Until morning”, with a five-minute fade-out. Version 1.1.0 adds:
+Nightfall mixes up to three locally stored sounds, with per-sound and master volume, favorites, 24 curated one-tap mixes, and no autoplay. The catalog has 20 bundled CC0 field recordings plus White, Pink, and Brown noise generated on the device. The sleep timer offers 15/30/45/60/90 minutes and “Until morning”, with a five-minute fade-out. Version 1.2.0 adds Steam Train, a 55/45 blend of steam-locomotive and train-car loops. Version 1.1.0 added:
 
 - Twelve additional CC0 recordings and 21 additional one-tap mixes.
 - An About screen with sound credits, a BigSoundBank link, and the developer imprint required for store distribution.
